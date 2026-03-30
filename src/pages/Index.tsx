@@ -177,6 +177,11 @@ const Index = () => {
               <Bomb size={20} className="text-slate-400 group-hover:text-rose-500" />
             </button>
             
+            <Link to="/analytics">
+              <Button variant="outline" className="border-white/10 hover:bg-white/5 text-white rounded-xl px-4 h-12 font-bold uppercase tracking-wider text-[10px]">
+                <TrendingUp className="mr-2 h-4 w-4" /> Analytics
+              </Button>
+            </Link>
             <Link to="/audit">
               <Button variant="outline" className="border-white/10 hover:bg-white/5 text-white rounded-xl px-4 h-12 font-bold uppercase tracking-wider text-[10px]">
                 <ShieldCheck className="mr-2 h-4 w-4" /> Audit

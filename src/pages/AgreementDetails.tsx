@@ -10,7 +10,8 @@ import { LaserDecommission } from '../components/LaserDecommission';
 import { NeuralNetAnimation } from '../components/NeuralNetAnimation';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ArrowLeft, Calendar, History, ShieldCheck, Trash2, RefreshCw, Edit3, Terminal, Globe, Lock, Activity, Download, ShieldAlert, CheckCircle2, Recycle, Leaf, Cpu, Zap, PowerOff, BrainCircuit, Info } from 'lucide-react';
+import { Progress } from '@/components/ui/progress';
+import { ArrowLeft, Calendar, History, ShieldCheck, Trash2, RefreshCw, Edit3, Terminal, Globe, Lock, Activity, Download, ShieldAlert, CheckCircle2, Recycle, Leaf, Cpu, Zap, PowerOff, BrainCircuit, Info, BarChart3, TrendingUp } from 'lucide-react';
 import { format, parseISO, addYears } from 'date-fns';
 import { showSuccess } from '@/utils/toast';
 import { cn } from '@/lib/utils';
@@ -146,6 +147,9 @@ const AgreementDetails = () => {
             <Tabs defaultValue="overview" className="w-full">
               <TabsList className="bg-slate-900/50 border border-white/5 p-1 rounded-xl mb-6">
                 <TabsTrigger value="overview" className="text-[10px] uppercase font-bold tracking-widest data-[state=active]:bg-primary data-[state=active]:text-white">Overview</TabsTrigger>
+                <TabsTrigger value="analysis" className="text-[10px] uppercase font-bold tracking-widest data-[state=active]:bg-primary data-[state=active]:text-white flex items-center gap-2">
+                  <BarChart3 size={12} /> Analysis
+                </TabsTrigger>
                 <TabsTrigger value="neural" className="text-[10px] uppercase font-bold tracking-widest data-[state=active]:bg-primary data-[state=active]:text-white flex items-center gap-2">
                   <BrainCircuit size={12} /> Neural Directives
                 </TabsTrigger>
@@ -195,6 +199,65 @@ const AgreementDetails = () => {
                   </div>
                   <div className="bg-black/40 rounded-xl p-6 border border-white/5 text-slate-300 leading-relaxed text-sm whitespace-pre-wrap">
                     {agreement.conditions || "No specific conditions logged."}
+                  </div>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="analysis" className="space-y-6 animate-in fade-in slide-in-from-bottom-2">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="glass-panel p-8 rounded-2xl">
+                    <div className="flex items-center justify-between mb-8">
+                      <div className="flex items-center gap-2">
+                        <ShieldAlert size={18} className="text-rose-500" />
+                        <h3 className="text-sm font-bold text-white uppercase tracking-[0.2em]">Risk Profile</h3>
+                      </div>
+                      <span className={cn(
+                        "text-2xl font-black",
+                        agreement.riskScore > 70 ? "text-rose-500" : agreement.riskScore > 40 ? "text-amber-500" : "text-emerald-500"
+                      )}>{agreement.riskScore}%</span>
+                    </div>
+                    <div className="space-y-6">
+                      <div className="space-y-2">
+                        <div className="flex justify-between text-[10px] uppercase font-bold text-slate-500">
+                          <span>Sensitivity Impact</span>
+                          <span>{agreement.sensitivity}</span>
+                        </div>
+                        <Progress value={agreement.sensitivity === 'Critical' ? 100 : agreement.sensitivity === 'High' ? 75 : agreement.sensitivity === 'Medium' ? 50 : 25} className="h-1.5 bg-white/5" />
+                      </div>
+                      <div className="space-y-2">
+                        <div className="flex justify-between text-[10px] uppercase font-bold text-slate-500">
+                          <span>Compliance Drift</span>
+                          <span>{health === 'Active' ? 'Low' : 'High'}</span>
+                        </div>
+                        <Progress value={health === 'Active' ? 10 : 85} className="h-1.5 bg-white/5" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="glass-panel p-8 rounded-2xl">
+                    <div className="flex items-center justify-between mb-8">
+                      <div className="flex items-center gap-2">
+                        <TrendingUp size={18} className="text-emerald-500" />
+                        <h3 className="text-sm font-bold text-white uppercase tracking-[0.2em]">Sustainability Index</h3>
+                      </div>
+                      <span className="text-2xl font-black text-emerald-500">{agreement.sustainabilityScore}%</span>
+                    </div>
+                    <div className="space-y-6">
+                      <div className="space-y-2">
+                        <div className="flex justify-between text-[10px] uppercase font-bold text-slate-500">
+                          <span>Debris Mitigation</span>
+                          <span>{agreement.isDebrisMitigation ? 'Active' : 'Inactive'}</span>
+                        </div>
+                        <Progress value={agreement.isDebrisMitigation ? 100 : 0} className="h-1.5 bg-white/5" />
+                      </div>
+                      <div className="space-y-2">
+                        <div className="flex justify-between text-[10px] uppercase font-bold text-slate-500">
+                          <span>Hardware Lifecycle</span>
+                          <span>{agreement.linkedHardware?.length || 0} Nodes</span>
+                        </div>
+                        <Progress value={((agreement.linkedHardware?.filter(h => h.disposalStatus === 'Recycled').length || 0) / (agreement.linkedHardware?.length || 1)) * 100} className="h-1.5 bg-white/5" />
+                      </div>
+                    </div>
                   </div>
                 </div>
               </TabsContent>
