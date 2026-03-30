@@ -14,7 +14,7 @@ const EditAgreement = () => {
   
   const agreement = agreements.find(a => a.id === id);
   
-  if (!agreement) return <div className="p-10 text-center">Agreement not found.</div>;
+  if (!agreement) return <div className="p-10 text-center text-slate-500 uppercase tracking-widest">Agreement not found.</div>;
 
   const handleSubmit = (data: Omit<DataSharingAgreement, 'id' | 'history'>) => {
     updateAgreement(agreement.id, data);
@@ -23,10 +23,13 @@ const EditAgreement = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50/50 p-6 md:p-10">
+    <div className="min-h-screen p-6 md:p-10">
       <div className="max-w-3xl mx-auto">
-        <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-slate-500 hover:text-slate-800 mb-8 transition-colors">
-          <ArrowLeft size={18} /> Back
+        <button 
+          onClick={() => navigate(-1)} 
+          className="flex items-center gap-2 text-slate-500 hover:text-primary mb-8 transition-colors text-xs uppercase tracking-widest font-bold"
+        >
+          <ArrowLeft size={14} /> Back
         </button>
 
         <AgreementForm 
