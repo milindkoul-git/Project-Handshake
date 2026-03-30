@@ -41,6 +41,13 @@ const AgreementDetails = () => {
     showSuccess('Agreement renewed for an additional year.');
   };
 
+  const handleLogDisposal = () => {
+    if (confirm('Log final asset disposal? This will mark the agreement as Decommissioned.')) {
+      updateAgreement(agreement.id, { status: 'Decommissioned' }, 'Asset Disposal Logged');
+      showSuccess('Final asset disposal event recorded in audit log.');
+    }
+  };
+
   return (
     <div className="min-h-screen p-6 md:p-10">
       <div className="max-w-6xl mx-auto">
@@ -173,7 +180,7 @@ const AgreementDetails = () => {
                 </Button>
                 <Button 
                   onClick={handleTerminate}
-                  disabled={agreement.status === 'Terminated'}
+                  disabled={agreement.status === 'Terminated' || agreement.status === 'Decommissioned'}
                   className="w-full justify-start bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border-rose-500/20 text-[10px] font-bold uppercase tracking-wider"
                 >
                   <Trash2 className="mr-2 h-4 w-4" /> Terminate Agreement
@@ -184,7 +191,11 @@ const AgreementDetails = () => {
             <div className="glass-panel p-6 rounded-2xl border-t-2 border-t-emerald-500/30">
               <h3 className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest mb-6">Sustainability Actions</h3>
               <div className="space-y-3">
-                <Button className="w-full justify-start bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border-emerald-500/20 text-[10px] font-bold uppercase tracking-wider">
+                <Button 
+                  onClick={handleLogDisposal}
+                  disabled={agreement.status === 'Decommissioned'}
+                  className="w-full justify-start bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border-emerald-500/20 text-[10px] font-bold uppercase tracking-wider"
+                >
                   <Recycle className="mr-2 h-4 w-4" /> Log Disposal Event
                 </Button>
               </div>

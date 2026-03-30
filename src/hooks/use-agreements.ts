@@ -6,6 +6,7 @@ import { showError, showSuccess } from '@/utils/toast';
 
 export const calculateHealthStatus = (agreement: DataSharingAgreement): HealthStatus => {
   if (agreement.status === 'Terminated') return 'Terminated';
+  if (agreement.status === 'Decommissioned') return 'Decommissioned';
   const now = new Date();
   const end = parseISO(agreement.endDate);
   const review = parseISO(agreement.reviewDate);
@@ -27,7 +28,7 @@ export const calculateSustainabilityScore = (agreement: DataSharingAgreement): n
 };
 
 export const calculateRiskScore = (agreement: DataSharingAgreement): number => {
-  if (agreement.status === 'Terminated') return 0;
+  if (agreement.status === 'Terminated' || agreement.status === 'Decommissioned') return 0;
   let score = 0;
   const now = new Date();
   const end = parseISO(agreement.endDate);
