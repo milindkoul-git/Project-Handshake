@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useAgreements, calculateHealthStatus } from '../hooks/use-agreements';
 import { AgreementCard } from '../components/AgreementCard';
 import { Button } from '@/components/ui/button';
@@ -18,6 +18,7 @@ import { SustainabilityPortal } from '../components/SustainabilityPortal';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { addMonths, format } from 'date-fns';
 import { cn } from '@/lib/utils';
+import { showError } from '@/utils/toast';
 
 const TelemetryCard = ({ label, value, icon, alert }: { label: string, value: number | string, icon: React.ReactNode, alert?: boolean }) => (
   <div className={cn(
@@ -50,6 +51,16 @@ const Index = () => {
   const [isBlackoutDialogOpen, setIsBlackoutDialogOpen] = useState(false);
   
   const referenceDate = useMemo(() => addMonths(new Date(), temporalOffset), [temporalOffset]);
+
+  // Automatically notify user of critical alerts on load
+  useEffect(() => {
+    if (!isLoading && alerts.length > 0) {
+      const criticalCount = alerts.filter(a => a.type === 'Critical').length;
+      if (criticalCount > 0) {
+        showError(`SYSTEM ALERT: ${criticalCount} critical compliance breaches detected.`);
+      }
+    }
+  }, [isLoading, alerts.length]);
 
   const handleNuke = () => {
     setIsNuking(true);
@@ -136,6 +147,18 @@ const Index = () => {
               </p>
             </div>
 
+            {/* Notification Bell */}
+            <button 
+              onClick={() => setIsAlertsOpen(true)}
+              className="relative p-3 rounded-xl glass-panel hover:bg-primary/10 hover:border-primary/30 transition-all group"
+              title="System Alerts"
+            >
+              <Bell size={20} className="text-slate-400 group-hover:text-primary" />
+              {alerts.length > 0 && (
+                <span className="absolute top-2 right-2 w-2 h-2 bg-rose-500 rounded-full animate-pulse" />
+              )}
+            </button>
+
             <Dialog open={isBlackoutDialogOpen} onOpenChange={setIsBlackoutDialogOpen}>
               <DialogTrigger asChild>
                 <button 
@@ -154,7 +177,7 @@ const Index = () => {
                     <ShieldAlert className="text-rose-500" /> Blackout Authorization
                   </DialogTitle>
                 </DialogHeader>
-                <form onSubmit={handleBlackoutSubmit} className="space-y-4 mt-4">
+                <form handleBlackoutSubmit={handleBlackoutSubmit} className="space-y-4 mt-4">
                   <div className="space-y-2">
                     <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Enter Command Code</label>
                     <Input 
