@@ -5,16 +5,17 @@ import { useAgreements, calculateHealthStatus } from '../hooks/use-agreements';
 import { AgreementCard } from '../components/AgreementCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Plus, Search, Filter, Activity, Calendar, AlertCircle, CheckCircle2, TrendingUp, Bell, ShieldCheck, ArrowUpDown, Loader2 } from 'lucide-react';
+import { Plus, Search, Filter, Activity, Calendar, AlertCircle, CheckCircle2, TrendingUp, Bell, ShieldCheck, ArrowUpDown, Loader2, Bomb } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AlertSidebar } from '../components/AlertSidebar';
 import { PartnerMap } from '../components/PartnerMap';
 import { BackgroundEffects } from '../components/BackgroundEffects';
 import { KesslerTicker } from '../components/KesslerTicker';
+import { NukeAnimation } from '../components/NukeAnimation';
 import { cn } from '@/lib/utils';
 
-const TelemetryCard = ({ label, value, icon, alert }: { label: string, value: number, icon: React.ReactNode, alert?: boolean }) => (
+const TelemetryCard = ({ label, value, icon, alert }: { label: string, value: number | string, icon: React.ReactNode, alert?: boolean }) => (
   <div className={cn(
     "glass-panel p-5 rounded-xl border-l-4 transition-all relative overflow-hidden group",
     alert ? "border-l-rose-500 bg-rose-500/5" : "border-l-primary bg-primary/5"
@@ -23,7 +24,7 @@ const TelemetryCard = ({ label, value, icon, alert }: { label: string, value: nu
     <div className="flex justify-between items-start relative z-10">
       <div className="space-y-1">
         <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">{label}</p>
-        <p className="text-3xl font-black text-white">{value.toString().padStart(2, '0')}</p>
+        <p className="text-3xl font-black text-white">{typeof value === 'number' ? value.toString().padStart(2, '0') : value}</p>
       </div>
       <div className={cn("p-2 rounded-lg bg-white/5", alert && "animate-pulse")}>
         {icon}
@@ -38,11 +39,30 @@ const Index = () => {
   const [statusFilter, setStatusFilter] = useState('All');
   const [sortBy, setSortBy] = useState('newest');
   const [isAlertsOpen, setIsAlertsOpen] = useState(false);
+  const [isNuking, setIsNuking] = useState(false);
+  const [showPrank, setShowPrank] = useState(false);
   
-  const filteredAgreements = agreements.filter(a => {
+  const handleNuke = () => {
+    setIsNuking(true);
+    // After a short delay (when the bomb "impacts"), show the destroyed state
+    setTimeout(() => {
+      setShowPrank(true);
+    }, 2500);
+  };
+
+  const handleNukeComplete = () => {
+    setIsNuking(false);
+    setShowPrank(false);
+  };
+
+  const displayAgreements = showPrank 
+    ? agreements.map(a => ({ ...a, status: 'Destroyed' as any }))
+    : agreements;
+
+  const filteredAgreements = displayAgreements.filter(a => {
     const matchesSearch = a.partnerOrganization.toLowerCase().includes(search.toLowerCase()) || 
                          a.dataType.toLowerCase().includes(search.toLowerCase());
-    const health = calculateHealthStatus(a);
+    const health = showPrank ? 'Expired' : calculateHealthStatus(a as any);
     const matchesStatus = statusFilter === 'All' || health === statusFilter;
     return matchesSearch && matchesStatus;
   }).sort((a, b) => {
@@ -52,10 +72,10 @@ const Index = () => {
   });
 
   const stats = {
-    total: agreements.length,
-    expiring: agreements.filter(a => calculateHealthStatus(a) === 'Expiring Soon').length,
-    expired: agreements.filter(a => calculateHealthStatus(a) === 'Expired').length,
-    overdue: agreements.filter(a => calculateHealthStatus(a) === 'Review Overdue').length,
+    total: showPrank ? 0 : agreements.length,
+    expiring: showPrank ? 0 : agreements.filter(a => calculateHealthStatus(a) === 'Expiring Soon').length,
+    expired: showPrank ? agreements.length : agreements.filter(a => calculateHealthStatus(a) === 'Expired').length,
+    overdue: showPrank ? 0 : agreements.filter(a => calculateHealthStatus(a) === 'Review Overdue').length,
   };
 
   return (
@@ -64,18 +84,27 @@ const Index = () => {
       <KesslerTicker />
       <AlertSidebar alerts={alerts} isOpen={isAlertsOpen} onClose={() => setIsAlertsOpen(false)} />
       
+      {isNuking && <NukeAnimation onComplete={handleNukeComplete} />}
+      
       <div className="max-w-7xl mx-auto relative z-10">
         <header className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12">
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-primary">
               <Activity size={18} className="animate-pulse" />
-              <span className="text-[10px] font-bold tracking-widest uppercase">System Status: {isLoading ? 'Syncing...' : 'Online'}</span>
+              <span className="text-[10px] font-bold tracking-widest uppercase">System Status: {isLoading ? 'Syncing...' : showPrank ? 'CRITICAL FAILURE' : 'Online'}</span>
             </div>
             <h1 className="text-4xl font-black text-white tracking-tighter uppercase italic">
               HandShake <span className="text-primary">Manager</span>
             </h1>
           </div>
           <div className="flex flex-wrap gap-3">
+            <button 
+              onClick={handleNuke}
+              className="p-3 rounded-xl glass-panel hover:bg-rose-500/20 hover:border-rose-500/50 transition-all group"
+              title="Emergency Purge"
+            >
+              <Bomb size={20} className="text-slate-400 group-hover:text-rose-500" />
+            </button>
             <button 
               onClick={() => setIsAlertsOpen(true)}
               className="relative p-3 rounded-xl glass-panel hover:bg-white/5 transition-all"
@@ -114,7 +143,7 @@ const Index = () => {
               <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <TelemetryCard label="Total Agreements" value={stats.total} icon={<Activity className="text-emerald-400" />} />
                 <TelemetryCard label="Expiring Soon" value={stats.expiring} icon={<Calendar className="text-amber-400" />} alert={stats.expiring > 0} />
-                <TelemetryCard label="Expired" value={stats.expired} icon={<AlertCircle className="text-rose-400" />} alert={stats.expired > 0} />
+                <TelemetryCard label="Expired" value={showPrank ? "ALL" : stats.expired} icon={<AlertCircle className="text-rose-400" />} alert={stats.expired > 0 || showPrank} />
                 <TelemetryCard label="Pending Review" value={stats.overdue} icon={<CheckCircle2 className="text-cyan-400" />} alert={stats.overdue > 0} />
               </div>
               <PartnerMap />
@@ -168,7 +197,7 @@ const Index = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredAgreements.map(a => (
-                <AgreementCard key={a.id} agreement={a} />
+                <AgreementCard key={a.id} agreement={a as any} />
               ))}
               {filteredAgreements.length === 0 && (
                 <div className="col-span-full glass-panel p-20 text-center rounded-2xl border-dashed">
