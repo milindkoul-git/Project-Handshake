@@ -1,9 +1,10 @@
 import { DataSharingAgreement } from '../types/agreement';
 import { calculateHealthStatus } from '../hooks/use-agreements';
 import { StatusBadge } from './StatusBadge';
-import { Calendar, Building2, Cpu } from 'lucide-react';
+import { Calendar, Building2, Cpu, Leaf, Recycle } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { Link } from 'react-router-dom';
+import { cn } from '@/lib/utils';
 
 export const AgreementCard = ({ agreement }: { agreement: DataSharingAgreement }) => {
   const health = calculateHealthStatus(agreement);
@@ -14,9 +15,16 @@ export const AgreementCard = ({ agreement }: { agreement: DataSharingAgreement }
         <div className="scanner-line opacity-0 group-hover:opacity-100" />
         
         <div className="flex justify-between items-start mb-4">
-          <div className="flex items-center gap-2 text-slate-400 text-[10px] font-bold uppercase tracking-tighter">
-            <Building2 size={12} className="text-primary" />
-            <span>Partner: {agreement.partnerOrganization}</span>
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center gap-2 text-slate-400 text-[10px] font-bold uppercase tracking-tighter">
+              <Building2 size={12} className="text-primary" />
+              <span>Partner: {agreement.partnerOrganization}</span>
+            </div>
+            {agreement.isDebrisMitigation && (
+              <div className="flex items-center gap-1 text-emerald-400 text-[9px] font-bold uppercase tracking-widest">
+                <Leaf size={10} /> Green Space Certified
+              </div>
+            )}
           </div>
           <StatusBadge status={health} />
         </div>
@@ -33,17 +41,19 @@ export const AgreementCard = ({ agreement }: { agreement: DataSharingAgreement }
         
         <div className="grid grid-cols-2 gap-4 pt-4 border-t border-white/5">
           <div className="space-y-1">
-            <span className="text-[9px] text-slate-500 uppercase">Expires</span>
-            <div className="flex items-center gap-1.5 text-slate-300 text-xs">
-              <Calendar size={12} className="text-slate-500" />
-              {format(parseISO(agreement.endDate), 'dd MMM yyyy')}
+            <span className="text-[9px] text-slate-500 uppercase">Orbital Mass</span>
+            <div className="flex items-center gap-1.5 text-slate-300 text-xs font-mono">
+              <Recycle size={12} className="text-amber-500/70" />
+              {agreement.assetMassKg}kg
             </div>
           </div>
           <div className="space-y-1">
-            <span className="text-[9px] text-slate-500 uppercase">Review</span>
-            <div className="flex items-center gap-1.5 text-slate-300 text-xs">
-              <Calendar size={12} className="text-slate-500" />
-              {format(parseISO(agreement.reviewDate), 'dd MMM yyyy')}
+            <span className="text-[9px] text-slate-500 uppercase">Sustainability</span>
+            <div className={cn(
+              "text-xs font-black",
+              agreement.sustainabilityScore > 70 ? "text-emerald-400" : "text-amber-400"
+            )}>
+              {agreement.sustainabilityScore}/100
             </div>
           </div>
         </div>
