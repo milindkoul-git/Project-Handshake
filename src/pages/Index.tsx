@@ -10,14 +10,17 @@ import { Link } from 'react-router-dom';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AlertSidebar } from '../components/AlertSidebar';
 import { PartnerMap } from '../components/PartnerMap';
+import { BackgroundEffects } from '../components/BackgroundEffects';
+import { KesslerTicker } from '../components/KesslerTicker';
 import { cn } from '@/lib/utils';
 
 const TelemetryCard = ({ label, value, icon, alert }: { label: string, value: number, icon: React.ReactNode, alert?: boolean }) => (
   <div className={cn(
-    "glass-panel p-5 rounded-xl border-l-4 transition-all",
+    "glass-panel p-5 rounded-xl border-l-4 transition-all relative overflow-hidden group",
     alert ? "border-l-rose-500 bg-rose-500/5" : "border-l-primary bg-primary/5"
   )}>
-    <div className="flex justify-between items-start">
+    <div className="absolute inset-0 bg-primary/5 opacity-0 group-hover:opacity-100 transition-opacity" />
+    <div className="flex justify-between items-start relative z-10">
       <div className="space-y-1">
         <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">{label}</p>
         <p className="text-3xl font-black text-white">{value.toString().padStart(2, '0')}</p>
@@ -56,14 +59,16 @@ const Index = () => {
   };
 
   return (
-    <div className="min-h-screen p-6 md:p-10">
+    <div className="min-h-screen p-6 md:p-10 pb-20 relative">
+      <BackgroundEffects />
+      <KesslerTicker />
       <AlertSidebar alerts={alerts} isOpen={isAlertsOpen} onClose={() => setIsAlertsOpen(false)} />
       
-      <div className="max-w-7xl mx-auto">
+      <div className="max-w-7xl mx-auto relative z-10">
         <header className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12">
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-primary">
-              <Activity size={18} />
+              <Activity size={18} className="animate-pulse" />
               <span className="text-[10px] font-bold tracking-widest uppercase">System Status: {isLoading ? 'Syncing...' : 'Online'}</span>
             </div>
             <h1 className="text-4xl font-black text-white tracking-tighter uppercase italic">
@@ -91,7 +96,7 @@ const Index = () => {
               </Button>
             </Link>
             <Link to="/new">
-              <Button className="bg-primary hover:bg-primary/80 text-white rounded-xl px-8 h-12 font-bold uppercase tracking-wider transition-all hover:translate-y-[-2px]">
+              <Button className="bg-primary hover:bg-primary/80 text-white rounded-xl px-8 h-12 font-bold uppercase tracking-wider transition-all hover:translate-y-[-2px] shadow-[0_0_20px_rgba(14,165,233,0.3)]">
                 <Plus className="mr-2 h-4 w-4" /> New Agreement
               </Button>
             </Link>
