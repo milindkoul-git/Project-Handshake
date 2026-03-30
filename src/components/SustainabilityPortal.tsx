@@ -15,11 +15,13 @@ interface Particle {
   size: number;
   color: string;
   alpha: number;
+  delay: number;
 }
 
 export const SustainabilityPortal = () => {
   const [isActive, setIsActive] = useState(false);
   const [isDisintegrating, setIsDisintegrating] = useState(false);
+  const [showContent, setShowContent] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const particles = useRef<Particle[]>([]);
   const animationFrame = useRef<number>(0);
@@ -37,7 +39,7 @@ export const SustainabilityPortal = () => {
     canvas.width = width;
     canvas.height = height;
 
-    const particleCount = 1200;
+    const particleCount = 1500;
     const newParticles: Particle[] = [];
 
     for (let i = 0; i < particleCount; i++) {
@@ -45,65 +47,79 @@ export const SustainabilityPortal = () => {
       const y = Math.random() * height;
       newParticles.push({
         x: disintegrate ? x : Math.random() * width,
-        y: disintegrate ? y : -100,
+        y: disintegrate ? y : -200,
         originX: x,
         originY: y,
-        vx: (Math.random() - 0.5) * 10,
-        vy: (Math.random() - 0.5) * 10,
-        size: Math.random() * 3 + 1,
-        color: Math.random() > 0.5 ? '#10b981' : '#0ea5e9',
-        alpha: Math.random()
+        vx: (Math.random() - 0.5) * 2, // Slower drift
+        vy: (Math.random() - 0.8) * 3, // Drifting upwards like ash
+        size: Math.random() * 2 + 0.5,
+        color: Math.random() > 0.7 ? '#10b981' : '#64748b', // Mix of green and "dust" gray
+        alpha: 0,
+        delay: Math.random() * 2000 // Staggered start for withering effect
       });
     }
     particles.current = newParticles;
   };
 
-  const animate = () => {
+  const animate = (startTime: number) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    const elapsed = performance.now() - startTime;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     particles.current.forEach(p => {
       if (isDisintegrating) {
-        p.x += p.vx;
-        p.y += p.vy;
-        p.alpha -= 0.005;
+        if (elapsed > p.delay) {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.alpha = Math.max(0, 0.8 - (elapsed - p.delay) / 3000);
+        }
       } else {
         // Reforming
         const dx = p.originX - p.x;
         const dy = p.originY - p.y;
-        p.x += dx * 0.1;
-        p.y += dy * 0.1;
-        p.alpha = Math.min(1, p.alpha + 0.02);
+        p.x += dx * 0.05;
+        p.y += dy * 0.05;
+        p.alpha = Math.min(0.6, p.alpha + 0.01);
       }
 
-      ctx.globalAlpha = p.alpha;
-      ctx.fillStyle = p.color;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-      ctx.fill();
+      if (p.alpha > 0) {
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
     });
 
-    animationFrame.current = requestAnimationFrame(animate);
+    animationFrame.current = requestAnimationFrame(() => animate(startTime));
   };
 
   const togglePortal = () => {
     if (!isActive) {
-      setIsDisintegrating(true);
       setIsActive(true);
+      setIsDisintegrating(true);
+      setShowContent(false);
       initParticles(true);
-      animate();
-      setTimeout(() => setIsDisintegrating(false), 2000);
+      animate(performance.now());
+      
+      // Slow transition to content
+      setTimeout(() => {
+        setIsDisintegrating(false);
+        setShowContent(true);
+      }, 4500);
     } else {
+      setShowContent(false);
       setIsDisintegrating(false);
       initParticles(false);
+      
       setTimeout(() => {
         setIsActive(false);
         cancelAnimationFrame(animationFrame.current);
-      }, 1500);
+      }, 2000);
     }
   };
 
@@ -125,17 +141,28 @@ export const SustainabilityPortal = () => {
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-[100] bg-slate-950 flex items-center justify-center overflow-hidden"
           >
-            <canvas 
-              ref={canvasRef} 
-              className="absolute inset-0 pointer-events-none"
+            {/* Withering Overlay - Organic Decay */}
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: isDisintegrating ? 1 : 0 }}
+              className="absolute inset-0 pointer-events-none z-20 bg-slate-950"
+              style={{
+                maskImage: 'radial-gradient(circle at center, transparent 0%, black 100%)',
+                WebkitMaskImage: 'radial-gradient(circle at center, transparent 0%, black 100%)',
+              }}
             />
 
-            {!isDisintegrating && (
-              <div className="max-w-3xl w-full p-8 relative z-10">
+            <canvas 
+              ref={canvasRef} 
+              className="absolute inset-0 pointer-events-none z-30"
+            />
+
+            {showContent && (
+              <div className="max-w-3xl w-full p-8 relative z-40">
                 <motion.div 
-                  initial={{ y: 20, opacity: 0 }}
-                  animate={{ y: 0, opacity: 1 }}
-                  transition={{ delay: 0.5 }}
+                  initial={{ y: 40, opacity: 0, filter: 'blur(10px)' }}
+                  animate={{ y: 0, opacity: 1, filter: 'blur(0px)' }}
+                  transition={{ duration: 1.5, ease: "easeOut" }}
                   className="space-y-12"
                 >
                   <div className="flex items-center gap-6">
@@ -161,7 +188,7 @@ export const SustainabilityPortal = () => {
                           key={i}
                           initial={{ opacity: 0 }}
                           animate={{ opacity: 1 }}
-                          transition={{ delay: 1 + i * 0.02 }}
+                          transition={{ delay: 0.5 + i * 0.02 }}
                         >
                           {char}
                         </motion.span>
@@ -179,7 +206,7 @@ export const SustainabilityPortal = () => {
                         key={i}
                         initial={{ scale: 0.9, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
-                        transition={{ delay: 4 + i * 0.2 }}
+                        transition={{ delay: 3.5 + i * 0.2 }}
                         className="glass-panel p-6 rounded-2xl border-white/5 flex flex-col items-center text-center gap-3"
                       >
                         <div className="text-emerald-400">{item.icon}</div>
@@ -192,7 +219,7 @@ export const SustainabilityPortal = () => {
                   <motion.button
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
-                    transition={{ delay: 5 }}
+                    transition={{ delay: 4.5 }}
                     onClick={togglePortal}
                     className="flex items-center gap-2 text-emerald-400 hover:text-white transition-colors text-xs uppercase tracking-[0.3em] font-black mx-auto group"
                   >
