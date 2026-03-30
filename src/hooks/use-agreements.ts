@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
-import { DataSharingAgreement, HealthStatus, HistoryEvent } from '../types/agreement';
-import { addDays, isBefore, isAfter, parseISO } from 'date-fns';
+import { DataSharingAgreement, HealthStatus, HistoryEvent, SystemAlert, SensitivityLevel } from '../types/agreement';
+import { addDays, isBefore, isAfter, parseISO, differenceInDays } from 'date-fns';
 
-const STORAGE_KEY = 'handshake_agreements';
+const STORAGE_KEY = 'handshake_agreements_v2';
 
 export const calculateHealthStatus = (agreement: DataSharingAgreement): HealthStatus => {
   if (agreement.status === 'Terminated') return 'Terminated';
@@ -19,16 +19,47 @@ export const calculateHealthStatus = (agreement: DataSharingAgreement): HealthSt
   return 'Active';
 };
 
+export const calculateRiskScore = (agreement: DataSharingAgreement): number => {
+  if (agreement.status === 'Terminated') return 0;
+  
+  let score = 0;
+  const now = new Date();
+  const end = parseISO(agreement.endDate);
+  const review = parseISO(agreement.reviewDate);
+  
+  // Sensitivity Weight
+  const sensitivityWeights: Record<SensitivityLevel, number> = {
+    'Low': 10,
+    'Medium': 25,
+    'High': 45,
+    'Critical': 60
+  };
+  score += sensitivityWeights[agreement.sensitivity || 'Low'];
+
+  // Expiry Risk
+  const daysToExpiry = differenceInDays(end, now);
+  if (daysToExpiry < 0) score += 40;
+  else if (daysToExpiry < 30) score += 25;
+  else if (daysToExpiry < 90) score += 10;
+
+  // Review Risk
+  if (isBefore(review, now)) score += 20;
+
+  return Math.min(score, 100);
+};
+
 export const useAgreements = () => {
   const [agreements, setAgreements] = useState<DataSharingAgreement[]>([]);
+  const [alerts, setAlerts] = useState<SystemAlert[]>([]);
 
   useEffect(() => {
     const saved = localStorage.getItem(STORAGE_KEY);
+    let currentAgreements: DataSharingAgreement[] = [];
+    
     if (saved) {
-      setAgreements(JSON.parse(saved));
+      currentAgreements = JSON.parse(saved);
     } else {
-      // Initial mock data
-      const mockData: DataSharingAgreement[] = [
+      currentAgreements = [
         {
           id: '1',
           partnerOrganization: 'NASA',
@@ -39,7 +70,10 @@ export const useAgreements = () => {
           reviewDate: '2024-06-01',
           conditions: 'Internal use only. No third-party sharing.',
           status: 'Active',
-          history: [{ id: 'h1', timestamp: new Date().toISOString(), action: 'Created', details: 'Initial agreement established' }]
+          sensitivity: 'High',
+          riskScore: 0,
+          history: [{ id: 'h1', timestamp: new Date().toISOString(), action: 'Created', details: 'Initial agreement established' }],
+          partnerLocation: { lat: 38.89, lng: -77.03, name: 'Washington D.C.' }
         },
         {
           id: '2',
@@ -51,23 +85,61 @@ export const useAgreements = () => {
           reviewDate: '2024-03-01',
           conditions: 'Commercial use permitted for weather forecasting.',
           status: 'Active',
-          history: [{ id: 'h2', timestamp: new Date().toISOString(), action: 'Created', details: 'Initial agreement established' }]
+          sensitivity: 'Medium',
+          riskScore: 0,
+          history: [{ id: 'h2', timestamp: new Date().toISOString(), action: 'Created', details: 'Initial agreement established' }],
+          partnerLocation: { lat: 33.92, lng: -118.32, name: 'Hawthorne, CA' }
         }
       ];
-      setAgreements(mockData);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(mockData));
     }
+
+    // Update risk scores on load
+    const updated = currentAgreements.map(a => ({
+      ...a,
+      riskScore: calculateRiskScore(a)
+    }));
+    
+    setAgreements(updated);
+    generateAlerts(updated);
   }, []);
 
-  const saveAgreements = (newAgreements: DataSharingAgreement[]) => {
-    setAgreements(newAgreements);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(newAgreements));
+  const generateAlerts = (data: DataSharingAgreement[]) => {
+    const newAlerts: SystemAlert[] = [];
+    data.forEach(a => {
+      const health = calculateHealthStatus(a);
+      if (health === 'Expired') {
+        newAlerts.push({
+          id: crypto.randomUUID(),
+          type: 'Critical',
+          message: `SECURITY ALERT: ${a.partnerOrganization} agreement for ${a.dataType} has EXPIRED.`,
+          timestamp: new Date().toISOString(),
+          agreementId: a.id
+        });
+      } else if (health === 'Expiring Soon') {
+        newAlerts.push({
+          id: crypto.randomUUID(),
+          type: 'Warning',
+          message: `RENEWAL REQUIRED: ${a.partnerOrganization} agreement expires in < 30 days.`,
+          timestamp: new Date().toISOString(),
+          agreementId: a.id
+        });
+      }
+    });
+    setAlerts(newAlerts.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()));
   };
 
-  const addAgreement = (agreement: Omit<DataSharingAgreement, 'id' | 'history'>) => {
+  const saveAgreements = (newAgreements: DataSharingAgreement[]) => {
+    const withScores = newAgreements.map(a => ({ ...a, riskScore: calculateRiskScore(a) }));
+    setAgreements(withScores);
+    generateAlerts(withScores);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(withScores));
+  };
+
+  const addAgreement = (agreement: Omit<DataSharingAgreement, 'id' | 'history' | 'riskScore'>) => {
     const newAgreement: DataSharingAgreement = {
       ...agreement,
       id: crypto.randomUUID(),
+      riskScore: 0,
       history: [{
         id: crypto.randomUUID(),
         timestamp: new Date().toISOString(),
@@ -81,14 +153,11 @@ export const useAgreements = () => {
   const updateAgreement = (id: string, updates: Partial<DataSharingAgreement>, actionLabel?: string) => {
     const newAgreements = agreements.map(a => {
       if (a.id === id) {
-        const changedFields = Object.keys(updates).filter(key => updates[key as keyof DataSharingAgreement] !== a[key as keyof DataSharingAgreement]);
-        if (changedFields.length === 0 && !actionLabel) return a;
-
         const historyEvent: HistoryEvent = {
           id: crypto.randomUUID(),
           timestamp: new Date().toISOString(),
           action: actionLabel || 'Updated',
-          details: actionLabel ? `Action: ${actionLabel}` : `Changed: ${changedFields.join(', ')}`
+          details: actionLabel ? `Action: ${actionLabel}` : `System update`
         };
         return { ...a, ...updates, history: [historyEvent, ...a.history] };
       }
@@ -97,5 +166,5 @@ export const useAgreements = () => {
     saveAgreements(newAgreements);
   };
 
-  return { agreements, addAgreement, updateAgreement };
+  return { agreements, alerts, addAgreement, updateAgreement };
 };

@@ -9,6 +9,7 @@ import Index from "./pages/Index";
 import NewAgreement from "./pages/NewAgreement";
 import EditAgreement from "./pages/EditAgreement";
 import AgreementDetails from "./pages/AgreementDetails";
+import Analytics from "./pages/Analytics";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -24,6 +25,7 @@ const App = () => (
           <Route path="/new" element={<NewAgreement />} />
           <Route path="/edit/:id" element={<EditAgreement />} />
           <Route path="/agreement/:id" element={<AgreementDetails />} />
+          <Route path="/analytics" element={<Analytics />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>

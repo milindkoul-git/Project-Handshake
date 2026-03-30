@@ -5,9 +5,11 @@ import { useAgreements, calculateHealthStatus } from '../hooks/use-agreements';
 import { AgreementCard } from '../components/AgreementCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Plus, Search, Filter, Activity, Calendar, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Plus, Search, Filter, Activity, Calendar, AlertCircle, CheckCircle2, TrendingUp, Bell } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { AlertSidebar } from '../components/AlertSidebar';
+import { PartnerMap } from '../components/PartnerMap';
 import { cn } from '@/lib/utils';
 
 const TelemetryCard = ({ label, value, icon, alert }: { label: string, value: number, icon: React.ReactNode, alert?: boolean }) => (
@@ -28,9 +30,10 @@ const TelemetryCard = ({ label, value, icon, alert }: { label: string, value: nu
 );
 
 const Index = () => {
-  const { agreements } = useAgreements();
+  const { agreements, alerts } = useAgreements();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
+  const [isAlertsOpen, setIsAlertsOpen] = useState(false);
   
   const filteredAgreements = agreements.filter(a => {
     const matchesSearch = a.partnerOrganization.toLowerCase().includes(search.toLowerCase()) || 
@@ -49,6 +52,8 @@ const Index = () => {
 
   return (
     <div className="min-h-screen p-6 md:p-10">
+      <AlertSidebar alerts={alerts} isOpen={isAlertsOpen} onClose={() => setIsAlertsOpen(false)} />
+      
       <div className="max-w-7xl mx-auto">
         <header className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12">
           <div className="space-y-1">
@@ -60,19 +65,37 @@ const Index = () => {
               HandShake <span className="text-primary">Manager</span>
             </h1>
           </div>
-          <Link to="/new">
-            <Button className="bg-primary hover:bg-primary/80 text-white rounded-xl px-8 h-12 font-bold uppercase tracking-wider transition-all hover:translate-y-[-2px]">
-              <Plus className="mr-2 h-4 w-4" /> Add New Agreement
-            </Button>
-          </Link>
+          <div className="flex gap-3">
+            <button 
+              onClick={() => setIsAlertsOpen(true)}
+              className="relative p-3 rounded-xl glass-panel hover:bg-white/5 transition-all"
+            >
+              <Bell size={20} className="text-slate-400" />
+              {alerts.length > 0 && (
+                <span className="absolute top-2 right-2 w-2 h-2 bg-rose-500 rounded-full animate-ping" />
+              )}
+            </button>
+            <Link to="/analytics">
+              <Button variant="outline" className="border-white/10 hover:bg-white/5 text-white rounded-xl px-6 h-12 font-bold uppercase tracking-wider">
+                <TrendingUp className="mr-2 h-4 w-4" /> Analytics
+              </Button>
+            </Link>
+            <Link to="/new">
+              <Button className="bg-primary hover:bg-primary/80 text-white rounded-xl px-8 h-12 font-bold uppercase tracking-wider transition-all hover:translate-y-[-2px]">
+                <Plus className="mr-2 h-4 w-4" /> New Agreement
+              </Button>
+            </Link>
+          </div>
         </header>
 
-        {/* Stats Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-12">
-          <TelemetryCard label="Total Agreements" value={stats.total} icon={<Activity className="text-emerald-400" />} />
-          <TelemetryCard label="Expiring Soon" value={stats.expiring} icon={<Calendar className="text-amber-400" />} alert={stats.expiring > 0} />
-          <TelemetryCard label="Expired" value={stats.expired} icon={<AlertCircle className="text-rose-400" />} alert={stats.expired > 0} />
-          <TelemetryCard label="Pending Review" value={stats.overdue} icon={<CheckCircle2 className="text-cyan-400" />} alert={stats.overdue > 0} />
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-12">
+          <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <TelemetryCard label="Total Agreements" value={stats.total} icon={<Activity className="text-emerald-400" />} />
+            <TelemetryCard label="Expiring Soon" value={stats.expiring} icon={<Calendar className="text-amber-400" />} alert={stats.expiring > 0} />
+            <TelemetryCard label="Expired" value={stats.expired} icon={<AlertCircle className="text-rose-400" />} alert={stats.expired > 0} />
+            <TelemetryCard label="Pending Review" value={stats.overdue} icon={<CheckCircle2 className="text-cyan-400" />} alert={stats.overdue > 0} />
+          </div>
+          <PartnerMap />
         </div>
 
         {/* Control Bar */}
