@@ -102,6 +102,20 @@ const AgreementDetails = () => {
     setIsDecommissioning(true);
   };
 
+  const handleExport = () => {
+    const dataStr = JSON.stringify(agreement, null, 2);
+    const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+    
+    const exportFileDefaultName = `agreement-${agreement.id.slice(0, 8)}.json`;
+    
+    const linkElement = document.createElement('a');
+    linkElement.setAttribute('href', dataUri);
+    linkElement.setAttribute('download', exportFileDefaultName);
+    linkElement.click();
+    
+    showSuccess('Agreement protocol exported successfully');
+  };
+
   return (
     <div className="min-h-screen p-6 md:p-10 animate-in fade-in duration-700">
       <div className="max-w-6xl mx-auto">
@@ -135,7 +149,11 @@ const AgreementDetails = () => {
                     <Edit3 size={14} className="mr-2" /> Edit
                   </Button>
                 </Link>
-                <Button variant="outline" className="border-white/10 hover:bg-white/5 text-white text-xs uppercase font-bold">
+                <Button 
+                  onClick={handleExport}
+                  variant="outline" 
+                  className="border-white/10 hover:bg-white/5 text-white text-xs uppercase font-bold"
+                >
                   <Download size={14} className="mr-2" /> Export
                 </Button>
               </div>
