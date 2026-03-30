@@ -6,8 +6,9 @@ import { useAgreements, calculateHealthStatus } from '../hooks/use-agreements';
 import { StatusBadge } from '../components/StatusBadge';
 import { HardwareManager } from '../components/HardwareManager';
 import { PeacockLoader } from '../components/PeacockLoader';
+import { LaserDecommission } from '../components/LaserDecommission';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Calendar, History, ShieldCheck, Trash2, RefreshCw, Edit3, Terminal, Globe, Lock, Activity, Download, ShieldAlert, CheckCircle2, Recycle, Leaf, Cpu } from 'lucide-react';
+import { ArrowLeft, Calendar, History, ShieldCheck, Trash2, RefreshCw, Edit3, Terminal, Globe, Lock, Activity, Download, ShieldAlert, CheckCircle2, Recycle, Leaf, Cpu, Zap } from 'lucide-react';
 import { format, parseISO, addYears } from 'date-fns';
 import { showSuccess } from '@/utils/toast';
 import { cn } from '@/lib/utils';
@@ -19,9 +20,9 @@ const AgreementDetails = () => {
   
   const [loadingProgress, setLoadingProgress] = useState(0);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
+  const [isDecommissioning, setIsDecommissioning] = useState(false);
 
   useEffect(() => {
-    // Simulate a high-tech loading sequence
     const interval = setInterval(() => {
       setLoadingProgress(prev => {
         if (prev >= 100) {
@@ -42,6 +43,19 @@ const AgreementDetails = () => {
 
   if (isInitialLoading) {
     return <PeacockLoader progress={loadingProgress} message="DECRYPTING ORBITAL PROTOCOL" />;
+  }
+
+  if (isDecommissioning) {
+    return (
+      <LaserDecommission 
+        assetName={agreement.dataType} 
+        onComplete={() => {
+          updateAgreement(agreement.id, { status: 'Decommissioned' }, 'Orbital Laser Decommissioning Complete');
+          setIsDecommissioning(false);
+          showSuccess('Asset successfully disintegrated via red laser.');
+        }} 
+      />
+    );
   }
 
   const health = calculateHealthStatus(agreement);
@@ -67,10 +81,7 @@ const AgreementDetails = () => {
   };
 
   const handleLogDisposal = () => {
-    if (confirm('Log final asset disposal? This will mark the agreement as Decommissioned.')) {
-      updateAgreement(agreement.id, { status: 'Decommissioned' }, 'Asset Disposal Logged');
-      showSuccess('Final asset disposal event recorded in audit log.');
-    }
+    setIsDecommissioning(true);
   };
 
   return (
@@ -213,15 +224,15 @@ const AgreementDetails = () => {
               </div>
             </div>
 
-            <div className="glass-panel p-6 rounded-2xl border-t-2 border-t-emerald-500/30">
-              <h3 className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest mb-6">Sustainability Actions</h3>
+            <div className="glass-panel p-6 rounded-2xl border-t-2 border-t-rose-500/30">
+              <h3 className="text-[10px] font-bold text-rose-400 uppercase tracking-widest mb-6">Orbital Disposal</h3>
               <div className="space-y-3">
                 <Button 
                   onClick={handleLogDisposal}
                   disabled={agreement.status === 'Decommissioned'}
-                  className="w-full justify-start bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border-emerald-500/20 text-[10px] font-bold uppercase tracking-wider"
+                  className="w-full justify-start bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border-rose-500/20 text-[10px] font-bold uppercase tracking-wider group"
                 >
-                  <Recycle className="mr-2 h-4 w-4" /> Log Disposal Event
+                  <Zap className="mr-2 h-4 w-4 group-hover:animate-pulse" /> Laser Decommission
                 </Button>
               </div>
             </div>
