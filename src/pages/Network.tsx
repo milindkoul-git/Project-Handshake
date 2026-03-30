@@ -1,15 +1,18 @@
 "use client";
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useAgreements } from '../hooks/use-agreements';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Globe, Zap, Shield, Activity, Cpu } from 'lucide-react';
 import { BackgroundEffects } from '../components/BackgroundEffects';
+import { WarpSpeed } from '../components/WarpSpeed';
 import { cn } from '@/lib/utils';
+import { AnimatePresence } from 'framer-motion';
 
 const Network = () => {
   const navigate = useNavigate();
   const { agreements } = useAgreements();
+  const [isWarping, setIsWarping] = useState(true);
 
   const partners = useMemo(() => {
     const map = new Map();
@@ -32,9 +35,16 @@ const Network = () => {
 
   return (
     <div className="min-h-screen p-6 md:p-10 relative overflow-hidden">
+      <AnimatePresence>
+        {isWarping && <WarpSpeed onComplete={() => setIsWarping(false)} />}
+      </AnimatePresence>
+
       <BackgroundEffects />
       
-      <div className="max-w-7xl mx-auto relative z-10">
+      <div className={cn(
+        "max-w-7xl mx-auto relative z-10 transition-all duration-1000",
+        isWarping ? "opacity-0 scale-95 blur-xl" : "opacity-100 scale-100 blur-0"
+      )}>
         <button 
           onClick={() => navigate('/')} 
           className="flex items-center gap-2 text-slate-500 hover:text-primary mb-8 transition-colors text-xs uppercase tracking-widest font-bold"

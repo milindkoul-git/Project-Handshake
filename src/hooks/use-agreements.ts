@@ -119,6 +119,65 @@ export const useAgreements = () => {
     } catch (error) { showError("Save failed."); }
   };
 
+  const seedSampleData = async () => {
+    const samples = [
+      {
+        partnerOrganization: "SpaceX",
+        hostOrganization: "Orbital Dynamics",
+        dataType: "Starlink Mesh Telemetry",
+        startDate: "2024-03-01",
+        endDate: "2026-03-01",
+        reviewDate: "2025-03-01",
+        status: "Active",
+        sensitivity: "High",
+        riskScore: 30,
+        sustainabilityScore: 90,
+        isDebrisMitigation: true,
+        assetMassKg: 260,
+        hasDecommissioningPlan: true,
+      },
+      {
+        partnerOrganization: "Blue Origin",
+        hostOrganization: "Orbital Dynamics",
+        dataType: "New Glenn Stage Recovery",
+        startDate: "2024-05-01",
+        endDate: "2027-05-01",
+        reviewDate: "2025-05-01",
+        status: "Active",
+        sensitivity: "Medium",
+        riskScore: 25,
+        sustainabilityScore: 95,
+        isDebrisMitigation: true,
+        assetMassKg: 15000,
+        hasDecommissioningPlan: true,
+      },
+      {
+        partnerOrganization: "ISRO",
+        hostOrganization: "Orbital Dynamics",
+        dataType: "Gaganyaan Life Support",
+        startDate: "2024-01-15",
+        endDate: "2025-01-15",
+        reviewDate: "2024-07-15",
+        status: "Active",
+        sensitivity: "Critical",
+        riskScore: 10,
+        sustainabilityScore: 88,
+        isDebrisMitigation: true,
+        assetMassKg: 3700,
+        hasDecommissioningPlan: true,
+      }
+    ];
+
+    try {
+      for (const sample of samples) {
+        await addAgreement(sample);
+      }
+      showSuccess("Sample orbital data injected into registry.");
+    } catch (error) {
+      showError("Injection failed.");
+    }
+  };
+
   const updateAgreement = async (id: string, updates: Partial<DataSharingAgreement>, actionLabel?: string) => {
     const agreement = agreements.find(a => a.id === id);
     if (!agreement) return;
@@ -144,6 +203,8 @@ export const useAgreements = () => {
     if (code === 'SIGMA-9') {
       setIsBlackoutActive(!isBlackoutActive);
       showSuccess(isBlackoutActive ? "Uplinks Restored" : "Blackout Protocol SIGMA-9 Engaged");
+    } else if (code === 'SAMPLE') {
+      seedSampleData();
     } else {
       showError("Invalid Command Code");
     }
