@@ -8,7 +8,7 @@ import { HardwareManager } from '../components/HardwareManager';
 import { PeacockLoader } from '../components/PeacockLoader';
 import { LaserDecommission } from '../components/LaserDecommission';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Calendar, History, ShieldCheck, Trash2, RefreshCw, Edit3, Terminal, Globe, Lock, Activity, Download, ShieldAlert, CheckCircle2, Recycle, Leaf, Cpu, Zap } from 'lucide-react';
+import { ArrowLeft, Calendar, History, ShieldCheck, Trash2, RefreshCw, Edit3, Terminal, Globe, Lock, Activity, Download, ShieldAlert, CheckCircle2, Recycle, Leaf, Cpu, Zap, PowerOff } from 'lucide-react';
 import { format, parseISO, addYears } from 'date-fns';
 import { showSuccess } from '@/utils/toast';
 import { cn } from '@/lib/utils';
@@ -67,6 +67,13 @@ const AgreementDetails = () => {
     }
   };
 
+  const handleStandardDecommission = () => {
+    if (confirm('Proceed with standard asset decommissioning? This will mark the asset as retired in the registry.')) {
+      updateAgreement(agreement.id, { status: 'Decommissioned' }, 'Standard Decommissioning Protocol Executed');
+      showSuccess('Asset successfully decommissioned.');
+    }
+  };
+
   const handleReview = () => {
     const nextReview = format(addYears(new Date(), 1), 'yyyy-MM-dd');
     updateAgreement(agreement.id, { reviewDate: nextReview }, 'Compliance Review Completed');
@@ -80,7 +87,7 @@ const AgreementDetails = () => {
     showSuccess('Agreement renewed for an additional year.');
   };
 
-  const handleLogDisposal = () => {
+  const handleLaserDisposal = () => {
     setIsDecommissioning(true);
   };
 
@@ -228,7 +235,14 @@ const AgreementDetails = () => {
               <h3 className="text-[10px] font-bold text-rose-400 uppercase tracking-widest mb-6">Orbital Disposal</h3>
               <div className="space-y-3">
                 <Button 
-                  onClick={handleLogDisposal}
+                  onClick={handleStandardDecommission}
+                  disabled={agreement.status === 'Decommissioned'}
+                  className="w-full justify-start bg-slate-500/10 hover:bg-slate-500/20 text-slate-400 border-slate-500/20 text-[10px] font-bold uppercase tracking-wider"
+                >
+                  <PowerOff className="mr-2 h-4 w-4" /> Standard Decommission
+                </Button>
+                <Button 
+                  onClick={handleLaserDisposal}
                   disabled={agreement.status === 'Decommissioned'}
                   className="w-full justify-start bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border-rose-500/20 text-[10px] font-bold uppercase tracking-wider group"
                 >
