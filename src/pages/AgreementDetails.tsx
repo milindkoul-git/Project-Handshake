@@ -17,18 +17,32 @@ const AgreementDetails = () => {
   
   const agreement = agreements.find(a => a.id === id);
   
-  if (!agreement) return <div className="p-10 text-center">Agreement not found.</div>;
+  if (!agreement) return <div className="p-10 text-center text-slate-500 uppercase tracking-widest">Agreement not found.</div>;
 
   const health = calculateHealthStatus(agreement);
+
+  const handleTerminate = () => {
+    if (confirm('Are you sure you want to terminate this agreement?')) {
+      updateAgreement(agreement.id, { status: 'Terminated' }, 'Agreement Terminated');
+      showSuccess('Agreement terminated successfully');
+    }
+  };
+
+  const handleReview = () => {
+    const nextReview = format(addYears(new Date(), 1), 'yyyy-MM-dd');
+    updateAgreement(agreement.id, { reviewDate: nextReview }, 'Compliance Review Completed');
+    showSuccess('Compliance review logged. Next review set for 1 year from now.');
+  };
 
   return (
     <div className="min-h-screen p-6 md:p-10">
       <div className="max-w-6xl mx-auto">
-        <button onClick={() => navigate('/')} className="flex items-center gap-2 text-slate-500 hover:text-primary mb-8 transition-colors text-xs uppercase tracking-widest">
+        <button onClick={() => navigate('/')} className="flex items-center gap-2 text-slate-500 hover:text-primary mb-8 transition-colors text-xs uppercase tracking-widest font-bold">
           <ArrowLeft size={14} /> Back to Dashboard
         </button>
 
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+          {/* Header Panel */}
           <div className="lg:col-span-4 glass-panel p-8 rounded-2xl relative overflow-hidden">
             <div className="scanner-line" />
             <div className="flex flex-col md:flex-row justify-between items-start gap-6">
@@ -41,20 +55,28 @@ const AgreementDetails = () => {
                     </span>
                   )}
                 </div>
-                <h1 className="text-4xl font-black text-white tracking-tighter uppercase italic">{agreement.dataType}</h1>
+                <h1 className="text-4xl font-black text-white tracking-tighter uppercase italic leading-none">{agreement.dataType}</h1>
                 <div className="flex items-center gap-4 text-slate-400 text-sm">
                   <span className="flex items-center gap-1.5"><Globe size={14} className="text-primary" /> {agreement.partnerOrganization}</span>
+                  <span className="flex items-center gap-1.5"><Calendar size={14} className="text-primary" /> Ends: {format(parseISO(agreement.endDate), 'PPP')}</span>
                 </div>
               </div>
-              <div className="flex gap-2">
-                <Button variant="outline" className="border-white/10 hover:bg-white/5 text-white text-xs uppercase">
-                  <Download size={14} className="mr-2" /> Export Report
+              <div className="flex flex-wrap gap-2">
+                <Link to={`/edit/${agreement.id}`}>
+                  <Button variant="outline" className="border-white/10 hover:bg-white/5 text-white text-xs uppercase font-bold">
+                    <Edit3 size={14} className="mr-2" /> Edit
+                  </Button>
+                </Link>
+                <Button variant="outline" className="border-white/10 hover:bg-white/5 text-white text-xs uppercase font-bold">
+                  <Download size={14} className="mr-2" /> Export
                 </Button>
               </div>
             </div>
           </div>
 
+          {/* Main Content */}
           <div className="lg:col-span-3 space-y-6">
+            {/* Sustainability & Hardware Row */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="glass-panel p-8 rounded-2xl border-t-2 border-t-emerald-500/50">
                 <div className="flex items-center gap-2 mb-6">
@@ -90,6 +112,7 @@ const AgreementDetails = () => {
               />
             </div>
 
+            {/* Conditions */}
             <div className="glass-panel p-8 rounded-2xl">
               <div className="flex items-center gap-2 mb-6">
                 <Lock size={18} className="text-primary" />
@@ -100,6 +123,7 @@ const AgreementDetails = () => {
               </div>
             </div>
 
+            {/* History */}
             <div className="glass-panel p-8 rounded-2xl">
               <div className="flex items-center gap-2 mb-8">
                 <History size={18} className="text-primary" />
@@ -123,15 +147,32 @@ const AgreementDetails = () => {
             </div>
           </div>
 
+          {/* Sidebar Actions */}
           <div className="space-y-4">
             <div className="glass-panel p-6 rounded-2xl">
-              <h3 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-6">Actions</h3>
+              <h3 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-6">Governance Actions</h3>
+              <div className="space-y-3">
+                <Button 
+                  onClick={handleReview}
+                  className="w-full justify-start bg-primary/10 hover:bg-primary/20 text-primary border-primary/20 text-[10px] font-bold uppercase tracking-wider"
+                >
+                  <ShieldCheck className="mr-2 h-4 w-4" /> Log Compliance Review
+                </Button>
+                <Button 
+                  onClick={handleTerminate}
+                  disabled={agreement.status === 'Terminated'}
+                  className="w-full justify-start bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border-rose-500/20 text-[10px] font-bold uppercase tracking-wider"
+                >
+                  <Trash2 className="mr-2 h-4 w-4" /> Terminate Agreement
+                </Button>
+              </div>
+            </div>
+
+            <div className="glass-panel p-6 rounded-2xl border-t-2 border-t-emerald-500/30">
+              <h3 className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest mb-6">Sustainability Actions</h3>
               <div className="space-y-3">
                 <Button className="w-full justify-start bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border-emerald-500/20 text-[10px] font-bold uppercase tracking-wider">
                   <Recycle className="mr-2 h-4 w-4" /> Log Disposal Event
-                </Button>
-                <Button className="w-full justify-start bg-primary/10 hover:bg-primary/20 text-primary border-primary/20 text-[10px] font-bold uppercase tracking-wider">
-                  <ShieldCheck className="mr-2 h-4 w-4" /> Verify Compliance
                 </Button>
               </div>
             </div>

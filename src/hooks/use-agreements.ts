@@ -31,7 +31,6 @@ export const calculateRiskScore = (agreement: DataSharingAgreement): number => {
   let score = 0;
   const now = new Date();
   const end = parseISO(agreement.endDate);
-  const review = parseISO(agreement.reviewDate);
   const sensitivityWeights: Record<SensitivityLevel, number> = { 'Low': 10, 'Medium': 25, 'High': 45, 'Critical': 60 };
   score += sensitivityWeights[agreement.sensitivity || 'Low'];
   const daysToExpiry = differenceInDays(end, now);
@@ -90,9 +89,6 @@ export const useAgreements = () => {
     const id = crypto.randomUUID();
     const newAgreement: DataSharingAgreement = {
       ...agreement, id, riskScore: 0, sustainabilityScore: 0,
-      isDebrisMitigation: agreement.isDebrisMitigation || false,
-      assetMassKg: agreement.assetMassKg || 0,
-      hasDecommissioningPlan: agreement.hasDecommissioningPlan || false,
       linkedHardware: [],
       complianceChecklist: DEFAULT_CHECKLIST.map(item => ({ ...item, id: crypto.randomUUID(), updatedAt: new Date().toISOString() })),
       documents: [],

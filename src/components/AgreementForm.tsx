@@ -2,21 +2,22 @@
 
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { DataSharingAgreement } from '../types/agreement';
+import { DataSharingAgreement, SensitivityLevel, AgreementStatus } from '../types/agreement';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Save, X, Calendar as CalendarIcon, Building2, Cpu, ShieldCheck, Info } from 'lucide-react';
+import { Save, X, Calendar as CalendarIcon, Building2, Cpu, ShieldCheck, Info, Leaf, Recycle } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
+import { Checkbox } from '@/components/ui/checkbox';
 
 interface AgreementFormProps {
   initialData?: Partial<DataSharingAgreement>;
-  onSubmit: (data: Omit<DataSharingAgreement, 'id' | 'history'>) => void;
+  onSubmit: (data: any) => void;
   title: string;
   submitLabel: string;
 }
@@ -31,7 +32,11 @@ export const AgreementForm = ({ initialData, onSubmit, title, submitLabel }: Agr
     endDate: initialData?.endDate || format(new Date(), 'yyyy-MM-dd'),
     reviewDate: initialData?.reviewDate || format(new Date(), 'yyyy-MM-dd'),
     conditions: initialData?.conditions || '',
-    status: initialData?.status || 'Active' as const,
+    status: initialData?.status || 'Active' as AgreementStatus,
+    sensitivity: initialData?.sensitivity || 'Medium' as SensitivityLevel,
+    isDebrisMitigation: initialData?.isDebrisMitigation || false,
+    assetMassKg: initialData?.assetMassKg || 0,
+    hasDecommissioningPlan: initialData?.hasDecommissioningPlan || false,
   });
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -115,7 +120,7 @@ export const AgreementForm = ({ initialData, onSubmit, title, submitLabel }: Agr
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           <div className="space-y-2">
             <Label htmlFor="dataType" className="text-[10px] font-bold text-primary/70 uppercase tracking-[0.2em] ml-1">Data Type / Protocol</Label>
             <div className="relative group">
@@ -131,19 +136,82 @@ export const AgreementForm = ({ initialData, onSubmit, title, submitLabel }: Agr
             </div>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="status" className="text-[10px] font-bold text-primary/70 uppercase tracking-[0.2em] ml-1">Initial Status</Label>
+            <Label htmlFor="sensitivity" className="text-[10px] font-bold text-primary/70 uppercase tracking-[0.2em] ml-1">Data Sensitivity</Label>
+            <Select 
+              value={formData.sensitivity} 
+              onValueChange={(val: SensitivityLevel) => setFormData({...formData, sensitivity: val})}
+            >
+              <SelectTrigger className="h-12 bg-slate-950/50 border-white/5 rounded-xl text-slate-300 focus:ring-primary/30 focus:border-primary/30 transition-all duration-300">
+                <SelectValue placeholder="Select sensitivity" />
+              </SelectTrigger>
+              <SelectContent className="bg-slate-950 border-primary/20 text-white">
+                <SelectItem value="Low">Low</SelectItem>
+                <SelectItem value="Medium">Medium</SelectItem>
+                <SelectItem value="High">High</SelectItem>
+                <SelectItem value="Critical">Critical</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="status" className="text-[10px] font-bold text-primary/70 uppercase tracking-[0.2em] ml-1">Status</Label>
             <Select 
               value={formData.status} 
-              onValueChange={(val: 'Active' | 'Terminated') => setFormData({...formData, status: val})}
+              onValueChange={(val: AgreementStatus) => setFormData({...formData, status: val})}
             >
               <SelectTrigger className="h-12 bg-slate-950/50 border-white/5 rounded-xl text-slate-300 focus:ring-primary/30 focus:border-primary/30 transition-all duration-300">
                 <SelectValue placeholder="Select status" />
               </SelectTrigger>
               <SelectContent className="bg-slate-950 border-primary/20 text-white">
-                <SelectItem value="Active" className="focus:bg-primary/10 focus:text-primary">Active</SelectItem>
-                <SelectItem value="Terminated" className="focus:bg-rose-500/10 focus:text-rose-400">Terminated</SelectItem>
+                <SelectItem value="Active">Active</SelectItem>
+                <SelectItem value="Terminated">Terminated</SelectItem>
               </SelectContent>
             </Select>
+          </div>
+        </div>
+
+        {/* Sustainability Section */}
+        <div className="p-6 rounded-2xl bg-emerald-500/5 border border-emerald-500/10 space-y-6">
+          <div className="flex items-center gap-2 mb-2">
+            <Leaf className="text-emerald-400 h-4 w-4" />
+            <h3 className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest">Sustainability & E-waste Protocol</h3>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div className="space-y-4">
+              <div className="flex items-center space-x-3">
+                <Checkbox 
+                  id="debrisMitigation" 
+                  checked={formData.isDebrisMitigation}
+                  onCheckedChange={(checked) => setFormData({...formData, isDebrisMitigation: !!checked})}
+                  className="border-emerald-500/50 data-[state=checked]:bg-emerald-500 data-[state=checked]:border-emerald-500"
+                />
+                <Label htmlFor="debrisMitigation" className="text-xs text-slate-300 cursor-pointer">Active Debris Mitigation Agreement</Label>
+              </div>
+              <div className="flex items-center space-x-3">
+                <Checkbox 
+                  id="decommissioningPlan" 
+                  checked={formData.hasDecommissioningPlan}
+                  onCheckedChange={(checked) => setFormData({...formData, hasDecommissioningPlan: !!checked})}
+                  className="border-emerald-500/50 data-[state=checked]:bg-emerald-500 data-[state=checked]:border-emerald-500"
+                />
+                <Label htmlFor="decommissioningPlan" className="text-xs text-slate-300 cursor-pointer">Verified Decommissioning Plan Included</Label>
+              </div>
+            </div>
+            
+            <div className="space-y-2">
+              <Label htmlFor="assetMass" className="text-[10px] font-bold text-emerald-400/70 uppercase tracking-[0.2em] ml-1">Asset Mass (kg)</Label>
+              <div className="relative group">
+                <Recycle className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-emerald-500/40 group-focus-within:text-emerald-500 transition-colors" />
+                <Input 
+                  id="assetMass" 
+                  type="number"
+                  placeholder="0"
+                  value={formData.assetMassKg}
+                  onChange={e => setFormData({...formData, assetMassKg: parseInt(e.target.value) || 0})}
+                  className="h-12 pl-12 bg-slate-950/50 border-emerald-500/10 rounded-xl text-white placeholder:text-slate-700 focus-visible:ring-emerald-500/30 focus-visible:border-emerald-500/30 transition-all duration-300"
+                />
+              </div>
+            </div>
           </div>
         </div>
 
