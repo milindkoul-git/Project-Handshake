@@ -6,7 +6,7 @@ import { AgreementCard } from '../components/AgreementCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Slider } from '@/components/ui/slider';
-import { Plus, Search, Filter, Activity, Calendar, AlertCircle, CheckCircle2, TrendingUp, Bell, ShieldCheck, ArrowUpDown, Loader2, Bomb, ShieldAlert, Clock, Zap } from 'lucide-react';
+import { Plus, Search, Filter, Activity, Calendar, AlertCircle, CheckCircle2, TrendingUp, Bell, ShieldCheck, ArrowUpDown, Loader2, Bomb, ShieldAlert, Clock, Zap, Globe } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AlertSidebar } from '../components/AlertSidebar';
@@ -179,6 +179,11 @@ const Index = () => {
               <Bomb size={20} className="text-slate-400 group-hover:text-rose-500" />
             </button>
             
+            <Link to="/network">
+              <Button variant="outline" className="border-white/10 hover:bg-white/5 text-white rounded-xl px-4 h-12 font-bold uppercase tracking-wider text-[10px]">
+                <Globe className="mr-2 h-4 w-4" /> Network
+              </Button>
+            </Link>
             <Link to="/analytics">
               <Button variant="outline" className="border-white/10 hover:bg-white/5 text-white rounded-xl px-4 h-12 font-bold uppercase tracking-wider text-[10px]">
                 <TrendingUp className="mr-2 h-4 w-4" /> Analytics
