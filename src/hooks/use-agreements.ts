@@ -81,11 +81,14 @@ export const useAgreements = () => {
   const updateAgreement = (id: string, updates: Partial<DataSharingAgreement>, actionLabel?: string) => {
     const newAgreements = agreements.map(a => {
       if (a.id === id) {
+        const changedFields = Object.keys(updates).filter(key => updates[key as keyof DataSharingAgreement] !== a[key as keyof DataSharingAgreement]);
+        if (changedFields.length === 0 && !actionLabel) return a;
+
         const historyEvent: HistoryEvent = {
           id: crypto.randomUUID(),
           timestamp: new Date().toISOString(),
           action: actionLabel || 'Updated',
-          details: `Changes: ${Object.keys(updates).join(', ')}`
+          details: actionLabel ? `Action: ${actionLabel}` : `Changed: ${changedFields.join(', ')}`
         };
         return { ...a, ...updates, history: [historyEvent, ...a.history] };
       }
