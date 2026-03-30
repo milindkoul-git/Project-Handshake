@@ -1,19 +1,20 @@
 import { useState, useEffect } from 'react';
 import { DataSharingAgreement, HealthStatus, HistoryEvent, SystemAlert, SensitivityLevel, ComplianceItem, LinkedHardware } from '../types/agreement';
-import { addDays, isBefore, parseISO, differenceInDays } from 'date-fns';
+import { addDays, isBefore, parseISO, differenceInDays, addMonths } from 'date-fns';
 import { sql, initDb } from '../lib/db';
 import { showError, showSuccess } from '@/utils/toast';
 
-export const calculateHealthStatus = (agreement: DataSharingAgreement): HealthStatus => {
+export const calculateHealthStatus = (agreement: DataSharingAgreement, referenceDate: Date = new Date()): HealthStatus => {
   if (agreement.status === 'Terminated') return 'Terminated';
   if (agreement.status === 'Decommissioned') return 'Decommissioned';
-  const now = new Date();
+  
   const end = parseISO(agreement.endDate);
   const review = parseISO(agreement.reviewDate);
-  const thirtyDaysFromNow = addDays(now, 30);
-  if (isBefore(end, now)) return 'Expired';
-  if (isBefore(end, thirtyDaysFromNow)) return 'Expiring Soon';
-  if (isBefore(review, now)) return 'Review Overdue';
+  const thirtyDaysFromRef = addDays(referenceDate, 30);
+  
+  if (isBefore(end, referenceDate)) return 'Expired';
+  if (isBefore(end, thirtyDaysFromRef)) return 'Expiring Soon';
+  if (isBefore(review, referenceDate)) return 'Review Overdue';
   return 'Active';
 };
 
@@ -27,17 +28,16 @@ export const calculateSustainabilityScore = (agreement: DataSharingAgreement): n
   return Math.min(score, 100);
 };
 
-export const calculateRiskScore = (agreement: DataSharingAgreement): number => {
+export const calculateRiskScore = (agreement: DataSharingAgreement, referenceDate: Date = new Date()): number => {
   if (agreement.status === 'Terminated' || agreement.status === 'Decommissioned') return 0;
   let score = 0;
-  const now = new Date();
   const end = parseISO(agreement.endDate);
   const sensitivityWeights: Record<SensitivityLevel, number> = { 'Low': 10, 'Medium': 25, 'High': 45, 'Critical': 60 };
   score += sensitivityWeights[agreement.sensitivity || 'Low'];
-  const daysToExpiry = differenceInDays(end, now);
+  const daysToExpiry = differenceInDays(end, referenceDate);
   if (daysToExpiry < 0) score += 40;
   else if (daysToExpiry < 30) score += 25;
-  if (isBefore(end, now) && !agreement.hasDecommissioningPlan) score += 30;
+  if (isBefore(end, referenceDate) && !agreement.hasDecommissioningPlan) score += 30;
   return Math.min(score, 100);
 };
 
@@ -52,6 +52,7 @@ export const useAgreements = () => {
   const [agreements, setAgreements] = useState<DataSharingAgreement[]>([]);
   const [alerts, setAlerts] = useState<SystemAlert[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isBlackoutActive, setIsBlackoutActive] = useState(false);
 
   const fetchAgreements = async () => {
     try {
@@ -129,29 +130,23 @@ export const useAgreements = () => {
     } catch (error) { showError("Update failed."); }
   };
 
-  const addHardware = async (agreementId: string, hardware: Omit<LinkedHardware, 'id'>) => {
-    const agreement = agreements.find(a => a.id === agreementId);
-    if (!agreement) return;
-    const newHardware = [...(agreement.linkedHardware || []), { ...hardware, id: crypto.randomUUID() }];
-    await updateAgreement(agreementId, { linkedHardware: newHardware }, `Hardware Linked: ${hardware.name}`);
-    showSuccess("Hardware node registered.");
+  const toggleBlackout = (code: string) => {
+    if (code === 'SIGMA-9') {
+      setIsBlackoutActive(!isBlackoutActive);
+      showSuccess(isBlackoutActive ? "Uplinks Restored" : "Blackout Protocol SIGMA-9 Engaged");
+    } else {
+      showError("Invalid Command Code");
+    }
   };
 
-  const removeHardware = async (agreementId: string, hardwareId: string) => {
-    const agreement = agreements.find(a => a.id === agreementId);
-    if (!agreement) return;
-    const hardware = agreement.linkedHardware.find(h => h.id === hardwareId);
-    const newHardware = agreement.linkedHardware.filter(h => h.id !== hardwareId);
-    await updateAgreement(agreementId, { linkedHardware: newHardware }, `Hardware Removed: ${hardware?.name}`);
+  return { 
+    agreements, 
+    alerts, 
+    isLoading, 
+    isBlackoutActive,
+    getAllHistory, 
+    addAgreement, 
+    updateAgreement, 
+    toggleBlackout 
   };
-
-  const updateHardwareStatus = async (agreementId: string, hardwareId: string, status: LinkedHardware['disposalStatus']) => {
-    const agreement = agreements.find(a => a.id === agreementId);
-    if (!agreement) return;
-    const newHardware = agreement.linkedHardware.map(h => h.id === hardwareId ? { ...h, disposalStatus: status } : h);
-    const hardware = agreement.linkedHardware.find(h => h.id === hardwareId);
-    await updateAgreement(agreementId, { linkedHardware: newHardware }, `Hardware Status: ${hardware?.name} -> ${status}`);
-  };
-
-  return { agreements, alerts, isLoading, getAllHistory, addAgreement, updateAgreement, addHardware, removeHardware, updateHardwareStatus };
 };

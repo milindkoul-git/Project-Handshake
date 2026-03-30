@@ -1,14 +1,16 @@
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useAgreements, calculateHealthStatus } from '../hooks/use-agreements';
 import { StatusBadge } from '../components/StatusBadge';
 import { HardwareManager } from '../components/HardwareManager';
 import { PeacockLoader } from '../components/PeacockLoader';
 import { LaserDecommission } from '../components/LaserDecommission';
+import { NeuralNetAnimation } from '../components/NeuralNetAnimation';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Calendar, History, ShieldCheck, Trash2, RefreshCw, Edit3, Terminal, Globe, Lock, Activity, Download, ShieldAlert, CheckCircle2, Recycle, Leaf, Cpu, Zap, PowerOff } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ArrowLeft, Calendar, History, ShieldCheck, Trash2, RefreshCw, Edit3, Terminal, Globe, Lock, Activity, Download, ShieldAlert, CheckCircle2, Recycle, Leaf, Cpu, Zap, PowerOff, BrainCircuit, Info } from 'lucide-react';
 import { format, parseISO, addYears } from 'date-fns';
 import { showSuccess } from '@/utils/toast';
 import { cn } from '@/lib/utils';
@@ -39,6 +41,14 @@ const AgreementDetails = () => {
   
   const agreement = agreements.find(a => a.id === id);
   
+  const directives = useMemo(() => {
+    if (!agreement?.conditions) return [];
+    return agreement.conditions
+      .split(/[.!?]/)
+      .filter(s => s.trim().length > 10)
+      .map(s => s.trim());
+  }, [agreement?.conditions]);
+
   if (!agreement) return <div className="p-10 text-center text-slate-500 uppercase tracking-widest">Agreement not found.</div>;
 
   if (isInitialLoading) {
@@ -131,77 +141,123 @@ const AgreementDetails = () => {
             </div>
           </div>
 
-          {/* Main Content */}
-          <div className="lg:col-span-3 space-y-6">
-            {/* Sustainability & Hardware Row */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="glass-panel p-8 rounded-2xl border-t-2 border-t-emerald-500/50">
-                <div className="flex items-center gap-2 mb-6">
-                  <Recycle size={18} className="text-emerald-400" />
-                  <h3 className="text-sm font-bold text-white uppercase tracking-[0.2em]">Orbital Sustainability</h3>
-                </div>
-                <div className="space-y-4">
-                  <div className="flex justify-between items-center p-3 rounded-lg bg-white/5">
-                    <span className="text-[10px] text-slate-400 uppercase font-bold">Asset Mass</span>
-                    <span className="text-sm text-white font-black">{agreement.assetMassKg} kg</span>
-                  </div>
-                  <div className="flex justify-between items-center p-3 rounded-lg bg-white/5">
-                    <span className="text-[10px] text-slate-400 uppercase font-bold">Decommissioning Plan</span>
-                    <span className={cn(
-                      "text-[10px] font-bold uppercase px-2 py-0.5 rounded",
-                      agreement.hasDecommissioningPlan ? "bg-emerald-500/10 text-emerald-400" : "bg-rose-500/10 text-rose-400"
-                    )}>
-                      {agreement.hasDecommissioningPlan ? 'Verified' : 'Missing'}
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-center p-3 rounded-lg bg-white/5">
-                    <span className="text-[10px] text-slate-400 uppercase font-bold">Sustainability Score</span>
-                    <span className="text-sm text-emerald-400 font-black">{agreement.sustainabilityScore}/100</span>
-                  </div>
-                </div>
-              </div>
+          {/* Main Content Tabs */}
+          <div className="lg:col-span-3">
+            <Tabs defaultValue="overview" className="w-full">
+              <TabsList className="bg-slate-900/50 border border-white/5 p-1 rounded-xl mb-6">
+                <TabsTrigger value="overview" className="text-[10px] uppercase font-bold tracking-widest data-[state=active]:bg-primary data-[state=active]:text-white">Overview</TabsTrigger>
+                <TabsTrigger value="neural" className="text-[10px] uppercase font-bold tracking-widest data-[state=active]:bg-primary data-[state=active]:text-white flex items-center gap-2">
+                  <BrainCircuit size={12} /> Neural Directives
+                </TabsTrigger>
+                <TabsTrigger value="history" className="text-[10px] uppercase font-bold tracking-widest data-[state=active]:bg-primary data-[state=active]:text-white">Activity</TabsTrigger>
+              </TabsList>
 
-              <HardwareManager 
-                hardware={agreement.linkedHardware || []}
-                onAdd={(item) => addHardware(agreement.id, item)}
-                onRemove={(hid) => removeHardware(agreement.id, hid)}
-                onUpdateStatus={(hid, status) => updateHardwareStatus(agreement.id, hid, status)}
-              />
-            </div>
-
-            {/* Conditions */}
-            <div className="glass-panel p-8 rounded-2xl">
-              <div className="flex items-center gap-2 mb-6">
-                <Lock size={18} className="text-primary" />
-                <h3 className="text-sm font-bold text-white uppercase tracking-[0.2em]">Conditions & Restrictions</h3>
-              </div>
-              <div className="bg-black/40 rounded-xl p-6 border border-white/5 text-slate-300 leading-relaxed text-sm whitespace-pre-wrap">
-                {agreement.conditions || "No specific conditions logged."}
-              </div>
-            </div>
-
-            {/* History */}
-            <div className="glass-panel p-8 rounded-2xl">
-              <div className="flex items-center gap-2 mb-8">
-                <History size={18} className="text-primary" />
-                <h3 className="text-sm font-bold text-white uppercase tracking-[0.2em]">Activity History</h3>
-              </div>
-              <div className="space-y-8 relative">
-                <div className="absolute left-[15px] top-2 bottom-2 w-px bg-white/5" />
-                {agreement.history.map((event) => (
-                  <div key={event.id} className="relative pl-10">
-                    <div className="absolute left-0 top-1 h-8 w-8 rounded-lg bg-slate-900 border border-white/10 flex items-center justify-center z-10">
-                      <div className="h-1.5 w-1.5 rounded-full bg-primary" />
+              <TabsContent value="overview" className="space-y-6 animate-in fade-in slide-in-from-bottom-2">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="glass-panel p-8 rounded-2xl border-t-2 border-t-emerald-500/50">
+                    <div className="flex items-center gap-2 mb-6">
+                      <Recycle size={18} className="text-emerald-400" />
+                      <h3 className="text-sm font-bold text-white uppercase tracking-[0.2em]">Orbital Sustainability</h3>
                     </div>
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-2">
-                      <h4 className="font-bold text-white text-sm uppercase tracking-wider">{event.action}</h4>
-                      <span className="text-[10px] text-slate-500">{format(parseISO(event.timestamp), 'yyyy.MM.dd HH:mm:ss')}</span>
+                    <div className="space-y-4">
+                      <div className="flex justify-between items-center p-3 rounded-lg bg-white/5">
+                        <span className="text-[10px] text-slate-400 uppercase font-bold">Asset Mass</span>
+                        <span className="text-sm text-white font-black">{agreement.assetMassKg} kg</span>
+                      </div>
+                      <div className="flex justify-between items-center p-3 rounded-lg bg-white/5">
+                        <span className="text-[10px] text-slate-400 uppercase font-bold">Decommissioning Plan</span>
+                        <span className={cn(
+                          "text-[10px] font-bold uppercase px-2 py-0.5 rounded",
+                          agreement.hasDecommissioningPlan ? "bg-emerald-500/10 text-emerald-400" : "bg-rose-500/10 text-rose-400"
+                        )}>
+                          {agreement.hasDecommissioningPlan ? 'Verified' : 'Missing'}
+                        </span>
+                      </div>
+                      <div className="flex justify-between items-center p-3 rounded-lg bg-white/5">
+                        <span className="text-[10px] text-slate-400 uppercase font-bold">Sustainability Score</span>
+                        <span className="text-sm text-emerald-400 font-black">{agreement.sustainabilityScore}/100</span>
+                      </div>
                     </div>
-                    <p className="text-xs text-slate-500 mt-1 italic">{event.details}</p>
                   </div>
-                ))}
-              </div>
-            </div>
+
+                  <HardwareManager 
+                    hardware={agreement.linkedHardware || []}
+                    onAdd={(item) => addHardware(agreement.id, item)}
+                    onRemove={(hid) => removeHardware(agreement.id, hid)}
+                    onUpdateStatus={(hid, status) => updateHardwareStatus(agreement.id, hid, status)}
+                  />
+                </div>
+
+                <div className="glass-panel p-8 rounded-2xl">
+                  <div className="flex items-center gap-2 mb-6">
+                    <Lock size={18} className="text-primary" />
+                    <h3 className="text-sm font-bold text-white uppercase tracking-[0.2em]">Conditions & Restrictions</h3>
+                  </div>
+                  <div className="bg-black/40 rounded-xl p-6 border border-white/5 text-slate-300 leading-relaxed text-sm whitespace-pre-wrap">
+                    {agreement.conditions || "No specific conditions logged."}
+                  </div>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="neural" className="animate-in fade-in slide-in-from-bottom-2">
+                <div className="glass-panel p-8 rounded-2xl relative overflow-hidden min-h-[400px]">
+                  <NeuralNetAnimation />
+                  <div className="relative z-10">
+                    <div className="flex items-center gap-3 mb-8">
+                      <div className="p-2 rounded-lg bg-primary/10 border border-primary/20">
+                        <BrainCircuit className="text-primary animate-pulse" size={20} />
+                      </div>
+                      <div>
+                        <h3 className="text-sm font-bold text-white uppercase tracking-[0.2em]">AI-Synthesized Directives</h3>
+                        <p className="text-[9px] text-slate-500 uppercase tracking-widest">Neural Engine: v4.2-ORBITAL</p>
+                      </div>
+                    </div>
+
+                    <div className="grid gap-4">
+                      {directives.length > 0 ? directives.map((directive, i) => (
+                        <div key={i} className="group p-4 bg-white/5 border-l-2 border-primary/30 hover:border-primary hover:bg-primary/5 transition-all rounded-r-lg">
+                          <div className="flex items-center gap-2 mb-2">
+                            <span className="text-[9px] text-primary font-black uppercase tracking-widest">Directive {String(i + 1).padStart(2, '0')}</span>
+                            <div className="h-px flex-1 bg-primary/10" />
+                            <Zap size={10} className="text-amber-400 opacity-0 group-hover:opacity-100 transition-opacity" />
+                          </div>
+                          <p className="text-sm text-slate-300 leading-relaxed">{directive}.</p>
+                        </div>
+                      )) : (
+                        <div className="text-center py-20">
+                          <Info className="mx-auto text-slate-700 mb-4" size={32} />
+                          <p className="text-[10px] text-slate-600 uppercase tracking-widest">Insufficient data for neural synthesis</p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </TabsContent>
+
+              <TabsContent value="history" className="animate-in fade-in slide-in-from-bottom-2">
+                <div className="glass-panel p-8 rounded-2xl">
+                  <div className="flex items-center gap-2 mb-8">
+                    <History size={18} className="text-primary" />
+                    <h3 className="text-sm font-bold text-white uppercase tracking-[0.2em]">Activity History</h3>
+                  </div>
+                  <div className="space-y-8 relative">
+                    <div className="absolute left-[15px] top-2 bottom-2 w-px bg-white/5" />
+                    {agreement.history.map((event) => (
+                      <div key={event.id} className="relative pl-10">
+                        <div className="absolute left-0 top-1 h-8 w-8 rounded-lg bg-slate-900 border border-white/10 flex items-center justify-center z-10">
+                          <div className="h-1.5 w-1.5 rounded-full bg-primary" />
+                        </div>
+                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-2">
+                          <h4 className="font-bold text-white text-sm uppercase tracking-wider">{event.action}</h4>
+                          <span className="text-[10px] text-slate-500">{format(parseISO(event.timestamp), 'yyyy.MM.dd HH:mm:ss')}</span>
+                        </div>
+                        <p className="text-xs text-slate-500 mt-1 italic">{event.details}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </TabsContent>
+            </Tabs>
           </div>
 
           {/* Sidebar Actions */}
