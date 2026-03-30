@@ -5,7 +5,7 @@ import { useAgreements, calculateHealthStatus } from '../hooks/use-agreements';
 import { AgreementCard } from '../components/AgreementCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Plus, Search, Filter, Activity, Calendar, AlertCircle, CheckCircle2, TrendingUp, Bell } from 'lucide-react';
+import { Plus, Search, Filter, Activity, Calendar, AlertCircle, CheckCircle2, TrendingUp, Bell, ShieldCheck, ArrowUpDown } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AlertSidebar } from '../components/AlertSidebar';
@@ -33,6 +33,7 @@ const Index = () => {
   const { agreements, alerts } = useAgreements();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
+  const [sortBy, setSortBy] = useState('newest');
   const [isAlertsOpen, setIsAlertsOpen] = useState(false);
   
   const filteredAgreements = agreements.filter(a => {
@@ -41,6 +42,10 @@ const Index = () => {
     const health = calculateHealthStatus(a);
     const matchesStatus = statusFilter === 'All' || health === statusFilter;
     return matchesSearch && matchesStatus;
+  }).sort((a, b) => {
+    if (sortBy === 'risk') return b.riskScore - a.riskScore;
+    if (sortBy === 'expiry') return new Date(a.endDate).getTime() - new Date(b.endDate).getTime();
+    return new Date(b.startDate).getTime() - new Date(a.startDate).getTime();
   });
 
   const stats = {
@@ -65,7 +70,7 @@ const Index = () => {
               HandShake <span className="text-primary">Manager</span>
             </h1>
           </div>
-          <div className="flex gap-3">
+          <div className="flex flex-wrap gap-3">
             <button 
               onClick={() => setIsAlertsOpen(true)}
               className="relative p-3 rounded-xl glass-panel hover:bg-white/5 transition-all"
@@ -75,6 +80,11 @@ const Index = () => {
                 <span className="absolute top-2 right-2 w-2 h-2 bg-rose-500 rounded-full animate-ping" />
               )}
             </button>
+            <Link to="/audit">
+              <Button variant="outline" className="border-white/10 hover:bg-white/5 text-white rounded-xl px-6 h-12 font-bold uppercase tracking-wider">
+                <ShieldCheck className="mr-2 h-4 w-4" /> Audit Log
+              </Button>
+            </Link>
             <Link to="/analytics">
               <Button variant="outline" className="border-white/10 hover:bg-white/5 text-white rounded-xl px-6 h-12 font-bold uppercase tracking-wider">
                 <TrendingUp className="mr-2 h-4 w-4" /> Analytics
@@ -98,7 +108,6 @@ const Index = () => {
           <PartnerMap />
         </div>
 
-        {/* Control Bar */}
         <div className="glass-panel p-2 rounded-xl flex flex-col md:flex-row gap-2 mb-10">
           <div className="relative flex-1">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-primary/50 h-4 w-4" />
@@ -109,26 +118,42 @@ const Index = () => {
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
-          <div className="w-full md:w-64">
-            <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="h-12 bg-white/5 border-none rounded-lg text-xs uppercase tracking-wider">
-                <div className="flex items-center gap-2">
-                  <Filter className="h-3 w-3 text-primary" />
-                  <SelectValue placeholder="Filter by Status" />
-                </div>
-              </SelectTrigger>
-              <SelectContent className="bg-slate-900 border-white/10 text-white">
-                <SelectItem value="All">All Statuses</SelectItem>
-                <SelectItem value="Active">Active</SelectItem>
-                <SelectItem value="Expiring Soon">Expiring Soon</SelectItem>
-                <SelectItem value="Expired">Expired</SelectItem>
-                <SelectItem value="Review Overdue">Review Overdue</SelectItem>
-              </SelectContent>
-            </Select>
+          <div className="flex gap-2">
+            <div className="w-48">
+              <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <SelectTrigger className="h-12 bg-white/5 border-none rounded-lg text-xs uppercase tracking-wider">
+                  <div className="flex items-center gap-2">
+                    <Filter className="h-3 w-3 text-primary" />
+                    <SelectValue placeholder="Status" />
+                  </div>
+                </SelectTrigger>
+                <SelectContent className="bg-slate-900 border-white/10 text-white">
+                  <SelectItem value="All">All Statuses</SelectItem>
+                  <SelectItem value="Active">Active</SelectItem>
+                  <SelectItem value="Expiring Soon">Expiring Soon</SelectItem>
+                  <SelectItem value="Expired">Expired</SelectItem>
+                  <SelectItem value="Review Overdue">Review Overdue</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="w-48">
+              <Select value={sortBy} onValueChange={setSortBy}>
+                <SelectTrigger className="h-12 bg-white/5 border-none rounded-lg text-xs uppercase tracking-wider">
+                  <div className="flex items-center gap-2">
+                    <ArrowUpDown className="h-3 w-3 text-primary" />
+                    <SelectValue placeholder="Sort By" />
+                  </div>
+                </SelectTrigger>
+                <SelectContent className="bg-slate-900 border-white/10 text-white">
+                  <SelectItem value="newest">Newest First</SelectItem>
+                  <SelectItem value="risk">Highest Risk</SelectItem>
+                  <SelectItem value="expiry">Soonest Expiry</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </div>
 
-        {/* Main Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredAgreements.map(a => (
             <AgreementCard key={a.id} agreement={a} />

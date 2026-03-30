@@ -4,15 +4,16 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useAgreements, calculateHealthStatus } from '../hooks/use-agreements';
 import { StatusBadge } from '../components/StatusBadge';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Calendar, History, ShieldCheck, Trash2, RefreshCw, Edit3, Terminal, Globe, Lock, Activity, Download, ShieldAlert } from 'lucide-react';
+import { ArrowLeft, Calendar, History, ShieldCheck, Trash2, RefreshCw, Edit3, Terminal, Globe, Lock, Activity, Download, ShieldAlert, CheckCircle2, FileText, ExternalLink } from 'lucide-react';
 import { format, parseISO, addYears } from 'date-fns';
 import { showSuccess } from '@/utils/toast';
 import { cn } from '@/lib/utils';
+import { Checkbox } from '@/components/ui/checkbox';
 
 const AgreementDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { agreements, updateAgreement } = useAgreements();
+  const { agreements, updateAgreement, toggleComplianceItem } = useAgreements();
   
   const agreement = agreements.find(a => a.id === id);
   
@@ -52,7 +53,6 @@ const AgreementDetails = () => {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-          {/* Header Section */}
           <div className="lg:col-span-4 glass-panel p-8 rounded-2xl relative overflow-hidden print:border-black print:text-black print:shadow-none">
             <div className="scanner-line print:hidden" />
             <div className="flex flex-col md:flex-row justify-between items-start gap-6">
@@ -81,12 +81,75 @@ const AgreementDetails = () => {
             </div>
           </div>
 
-          {/* Data Section */}
           <div className="lg:col-span-3 space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <DataPoint label="Start Date" value={format(parseISO(agreement.startDate), 'PPP')} icon={<Calendar size={16} />} />
               <DataPoint label="End Date" value={format(parseISO(agreement.endDate), 'PPP')} icon={<Calendar size={16} />} />
               <DataPoint label="Risk Index" value={`${agreement.riskScore}/100`} icon={<ShieldAlert size={16} />} alert={agreement.riskScore > 50} />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Compliance Checklist */}
+              <div className="glass-panel p-8 rounded-2xl">
+                <div className="flex items-center gap-2 mb-6">
+                  <CheckCircle2 size={18} className="text-primary" />
+                  <h3 className="text-sm font-bold text-white uppercase tracking-[0.2em]">Compliance Checklist</h3>
+                </div>
+                <div className="space-y-4">
+                  {agreement.complianceChecklist?.map((item) => (
+                    <div key={item.id} className="flex items-start gap-3 p-3 rounded-lg bg-white/5 border border-white/5 hover:bg-white/10 transition-all">
+                      <Checkbox 
+                        id={item.id} 
+                        checked={item.completed} 
+                        onCheckedChange={() => toggleComplianceItem(agreement.id, item.id)}
+                        className="mt-1 border-primary/50 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
+                      />
+                      <div className="space-y-1">
+                        <label htmlFor={item.id} className={cn(
+                          "text-xs font-medium cursor-pointer transition-all",
+                          item.completed ? "text-slate-500 line-through" : "text-slate-200"
+                        )}>
+                          {item.task}
+                        </label>
+                        <p className="text-[9px] text-slate-600 uppercase">Updated: {format(parseISO(item.updatedAt), 'MMM dd, HH:mm')}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Document Vault */}
+              <div className="glass-panel p-8 rounded-2xl">
+                <div className="flex items-center gap-2 mb-6">
+                  <FileText size={18} className="text-primary" />
+                  <h3 className="text-sm font-bold text-white uppercase tracking-[0.2em]">Document Vault</h3>
+                </div>
+                <div className="space-y-3">
+                  {agreement.documents?.length > 0 ? (
+                    agreement.documents.map((doc) => (
+                      <div key={doc.id} className="flex items-center justify-between p-3 rounded-lg bg-white/5 border border-white/5 hover:border-primary/30 transition-all group">
+                        <div className="flex items-center gap-3">
+                          <div className="p-2 rounded bg-primary/10 text-primary">
+                            <FileText size={14} />
+                          </div>
+                          <div>
+                            <p className="text-xs font-bold text-white group-hover:text-primary transition-colors">{doc.name}</p>
+                            <p className="text-[9px] text-slate-500 uppercase">{doc.type} • {doc.size}</p>
+                          </div>
+                        </div>
+                        <button className="text-slate-500 hover:text-white">
+                          <ExternalLink size={14} />
+                        </button>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="text-center py-10 border border-dashed border-white/10 rounded-xl">
+                      <p className="text-[10px] text-slate-600 uppercase tracking-widest">No documents uploaded</p>
+                      <Button variant="link" className="text-primary text-[10px] uppercase font-bold mt-2">Upload Protocol</Button>
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
 
             <div className="glass-panel p-8 rounded-2xl print:border-black">
@@ -99,7 +162,6 @@ const AgreementDetails = () => {
               </div>
             </div>
 
-            {/* History Log */}
             <div className="glass-panel p-8 rounded-2xl print:border-black">
               <div className="flex items-center gap-2 mb-8">
                 <History size={18} className="text-primary" />
@@ -123,7 +185,6 @@ const AgreementDetails = () => {
             </div>
           </div>
 
-          {/* Actions Sidebar */}
           <div className="space-y-4 print:hidden">
             <div className="glass-panel p-6 rounded-2xl">
               <h3 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-6">Actions</h3>

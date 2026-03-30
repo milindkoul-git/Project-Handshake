@@ -4,11 +4,28 @@ export type HealthStatus = 'Active' | 'Expiring Soon' | 'Expired' | 'Review Over
 
 export type SensitivityLevel = 'Low' | 'Medium' | 'High' | 'Critical';
 
+export interface ComplianceItem {
+  id: string;
+  task: string;
+  completed: boolean;
+  updatedAt: string;
+}
+
+export interface AgreementDocument {
+  id: string;
+  name: string;
+  type: string;
+  uploadDate: string;
+  size: string;
+}
+
 export interface HistoryEvent {
   id: string;
   timestamp: string;
   action: string;
   details: string;
+  agreementId?: string;
+  agreementName?: string;
 }
 
 export interface DataSharingAgreement {
@@ -22,8 +39,10 @@ export interface DataSharingAgreement {
   conditions: string;
   status: AgreementStatus;
   sensitivity: SensitivityLevel;
-  riskScore: number; // 0-100
+  riskScore: number;
   history: HistoryEvent[];
+  complianceChecklist: ComplianceItem[];
+  documents: AgreementDocument[];
   partnerLocation?: { lat: number; lng: number; name: string };
 }
 
