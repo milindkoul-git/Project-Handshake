@@ -177,7 +177,7 @@ const Index = () => {
                     <ShieldAlert className="text-rose-500" /> Blackout Authorization
                   </DialogTitle>
                 </DialogHeader>
-                <form handleBlackoutSubmit={handleBlackoutSubmit} className="space-y-4 mt-4">
+                <form onSubmit={handleBlackoutSubmit} className="space-y-4 mt-4">
                   <div className="space-y-2">
                     <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Enter Command Code</label>
                     <Input 

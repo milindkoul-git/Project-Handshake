@@ -7,6 +7,7 @@ import { StatusBadge } from '../components/StatusBadge';
 import { HardwareManager } from '../components/HardwareManager';
 import { PeacockLoader } from '../components/PeacockLoader';
 import { LaserDecommission } from '../components/LaserDecommission';
+import { SwordSliceAnimation } from '../components/SwordSliceAnimation';
 import { NeuralNetAnimation } from '../components/NeuralNetAnimation';
 import { SustainabilityPortal } from '../components/SustainabilityPortal';
 import { Button } from '@/components/ui/button';
@@ -25,6 +26,7 @@ const AgreementDetails = () => {
   const [loadingProgress, setLoadingProgress] = useState(0);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
   const [isDecommissioning, setIsDecommissioning] = useState(false);
+  const [isSlicing, setIsSlicing] = useState(false);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -70,6 +72,23 @@ const AgreementDetails = () => {
     );
   }
 
+  if (isSlicing) {
+    return (
+      <SwordSliceAnimation 
+        assetName={agreement.dataType}
+        onComplete={async () => {
+          try {
+            await deleteAgreement(agreement.id);
+            showSuccess('Agreement purged from system registry.');
+            navigate('/');
+          } catch (e) {
+            setIsSlicing(false);
+          }
+        }}
+      />
+    );
+  }
+
   const health = calculateHealthStatus(agreement);
 
   const handleTerminate = () => {
@@ -79,15 +98,9 @@ const AgreementDetails = () => {
     }
   };
 
-  const handleDelete = async () => {
+  const handleDelete = () => {
     if (confirm('CRITICAL: Are you sure you want to purge this agreement from the registry? This action is irreversible and will remove all history.')) {
-      try {
-        await deleteAgreement(agreement.id);
-        showSuccess('Agreement purged from system registry.');
-        navigate('/');
-      } catch (e) {
-        // Error handled in hook
-      }
+      setIsSlicing(true);
     }
   };
 
