@@ -1,8 +1,18 @@
 #!/bin/bash
-echo "[HandShake Manager] Initializing Orbital Uplink..."
-echo ""
-echo "Step 1: Downloading Dependencies..."
-npm install
-echo ""
-echo "Step 2: Launching Localhost..."
-npm run dev -- --open
+
+echo "=========================================="
+echo "  HANDSHAKE MANAGER: STARTUP SEQUENCE"
+echo "=========================================="
+
+# Check if node_modules exists
+if [ ! -d "node_modules" ]; then
+    echo "[SYSTEM] node_modules not found. Initiating dependency sync..."
+    npm install --legacy-peer-deps
+    if [ $? -ne 0 ]; then
+        echo "[ERROR] Dependency sync failed. Please check your internet connection."
+        exit 1
+    fi
+fi
+
+echo "[SYSTEM] Launching Orbital Command Center..."
+npm run dev
