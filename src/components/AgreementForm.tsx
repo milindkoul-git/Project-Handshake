@@ -2,13 +2,13 @@
 
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { DataSharingAgreement, SensitivityLevel, AgreementStatus, OrbitalSector } from '../types/agreement';
+import { DataSharingAgreement, SensitivityLevel, AgreementStatus } from '../types/agreement';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Save, X, Calendar as CalendarIcon, Building2, Cpu, ShieldCheck, Info, Leaf, Recycle, Orbit } from 'lucide-react';
+import { Save, X, Calendar as CalendarIcon, Building2, Cpu, ShieldCheck, Info, Leaf, Recycle } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -34,7 +34,6 @@ export const AgreementForm = ({ initialData, onSubmit, title, submitLabel }: Agr
     conditions: initialData?.conditions || '',
     status: initialData?.status || 'Active' as AgreementStatus,
     sensitivity: initialData?.sensitivity || 'Medium' as SensitivityLevel,
-    orbitalSector: initialData?.orbitalSector || 'LEO-1' as OrbitalSector,
     isDebrisMitigation: initialData?.isDebrisMitigation || false,
     assetMassKg: initialData?.assetMassKg || 0,
     hasDecommissioningPlan: initialData?.hasDecommissioningPlan || false,
@@ -121,7 +120,7 @@ export const AgreementForm = ({ initialData, onSubmit, title, submitLabel }: Agr
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           <div className="space-y-2">
             <Label htmlFor="dataType" className="text-[10px] font-bold text-primary/70 uppercase tracking-[0.2em] ml-1">Data Type / Protocol</Label>
             <div className="relative group">
@@ -135,28 +134,6 @@ export const AgreementForm = ({ initialData, onSubmit, title, submitLabel }: Agr
                 className="h-12 pl-12 bg-slate-950/50 border-white/5 rounded-xl text-white placeholder:text-slate-700 focus-visible:ring-primary/30 focus-visible:border-primary/30 transition-all duration-300"
               />
             </div>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="orbitalSector" className="text-[10px] font-bold text-primary/70 uppercase tracking-[0.2em] ml-1">Orbital Sector</Label>
-            <Select 
-              value={formData.orbitalSector} 
-              onValueChange={(val: OrbitalSector) => setFormData({...formData, orbitalSector: val})}
-            >
-              <SelectTrigger className="h-12 bg-slate-950/50 border-white/5 rounded-xl text-slate-300 focus:ring-primary/30 focus:border-primary/30 transition-all duration-300">
-                <div className="flex items-center gap-2">
-                  <Orbit size={14} className="text-primary/60" />
-                  <SelectValue placeholder="Select sector" />
-                </div>
-              </SelectTrigger>
-              <SelectContent className="bg-slate-950 border-primary/20 text-white">
-                <SelectItem value="LEO-1">LEO-1 (Low Earth)</SelectItem>
-                <SelectItem value="LEO-2">LEO-2 (Low Earth)</SelectItem>
-                <SelectItem value="MEO-1">MEO-1 (Medium Earth)</SelectItem>
-                <SelectItem value="GEO-1">GEO-1 (Geostationary)</SelectItem>
-                <SelectItem value="HEO-ALPHA">HEO-ALPHA (High Elliptical)</SelectItem>
-                <SelectItem value="VLEO-BETA">VLEO-BETA (Very Low Earth)</SelectItem>
-              </SelectContent>
-            </Select>
           </div>
           <div className="space-y-2">
             <Label htmlFor="sensitivity" className="text-[10px] font-bold text-primary/70 uppercase tracking-[0.2em] ml-1">Data Sensitivity</Label>

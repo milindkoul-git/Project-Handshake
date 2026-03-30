@@ -1,10 +1,8 @@
-export type AgreementStatus = 'Active' | 'Terminated' | 'Decommissioned' | 'Conflict';
+export type AgreementStatus = 'Active' | 'Terminated' | 'Decommissioned';
 
-export type HealthStatus = 'Active' | 'Expiring Soon' | 'Expired' | 'Review Overdue' | 'Terminated' | 'Decommissioned' | 'Conflict';
+export type HealthStatus = 'Active' | 'Expiring Soon' | 'Expired' | 'Review Overdue' | 'Terminated' | 'Decommissioned';
 
 export type SensitivityLevel = 'Low' | 'Medium' | 'High' | 'Critical';
-
-export type OrbitalSector = 'LEO-1' | 'LEO-2' | 'MEO-1' | 'GEO-1' | 'HEO-ALPHA' | 'VLEO-BETA';
 
 export interface ComplianceItem {
   id: string;
@@ -50,7 +48,6 @@ export interface DataSharingAgreement {
   conditions: string;
   status: AgreementStatus;
   sensitivity: SensitivityLevel;
-  orbitalSector: OrbitalSector;
   riskScore: number;
   sustainabilityScore: number;
   isDebrisMitigation: boolean;
@@ -65,15 +62,8 @@ export interface DataSharingAgreement {
 
 export interface SystemAlert {
   id: string;
-  type: 'Critical' | 'Warning' | 'Info' | 'Sustainability' | 'Conflict';
+  type: 'Critical' | 'Warning' | 'Info' | 'Sustainability';
   message: string;
   timestamp: string;
   agreementId?: string;
-}
-
-export interface TelemetryData {
-  signalStrength: number;
-  uplinkSpeed: number;
-  activeNodes: number;
-  debrisDensity: number;
 }
