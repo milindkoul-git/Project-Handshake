@@ -1,0 +1,9 @@
+@echo off
+echo [HandShake Manager] Initializing Orbital Uplink...
+echo.
+echo Step 1: Downloading Dependencies...
+call npm install
+echo.
+echo Step 2: Launching Localhost...
+call npm run dev -- --open
+pause
