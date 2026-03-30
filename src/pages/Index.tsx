@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Plus, Search, Filter, Radio, Activity, Zap, Shield } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { cn } from '@/lib/utils';
 
 const Index = () => {
   const { agreements } = useAgreements();
