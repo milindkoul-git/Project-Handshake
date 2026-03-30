@@ -30,13 +30,19 @@ export const SustainabilityPortal = () => {
 
   // Apply global "withering" effect to the body
   useEffect(() => {
-    if (isActive && isDisintegrating) {
-      document.body.style.transition = "filter 4s ease-in-out, opacity 4s ease-in-out";
-      document.body.style.filter = "grayscale(1) blur(10px) contrast(0.5)";
-      document.body.style.opacity = "0";
-    } else if (isActive && showContent) {
-      document.body.style.opacity = "0";
+    if (isActive) {
+      if (isDisintegrating) {
+        // Slow decay of the main app
+        document.body.style.transition = "filter 5s ease-in-out, opacity 6s ease-in-out";
+        document.body.style.filter = "grayscale(1) blur(8px) contrast(0.8)";
+        document.body.style.opacity = "0.2";
+      } else if (showContent) {
+        // Fully gone once content is up
+        document.body.style.opacity = "0";
+      }
     } else {
+      // Restore
+      document.body.style.transition = "filter 2s ease-out, opacity 2s ease-out";
       document.body.style.filter = "none";
       document.body.style.opacity = "1";
     }
@@ -58,7 +64,7 @@ export const SustainabilityPortal = () => {
     canvas.width = width;
     canvas.height = height;
 
-    const particleCount = 2000; // Increased density
+    const particleCount = 1800;
     const newParticles: Particle[] = [];
 
     for (let i = 0; i < particleCount; i++) {
@@ -69,12 +75,12 @@ export const SustainabilityPortal = () => {
         y: disintegrate ? y : -200,
         originX: x,
         originY: y,
-        vx: (Math.random() - 0.5) * 1.5,
-        vy: (Math.random() - 0.8) * 2.5, // Drifting upwards like ash
-        size: Math.random() * 2.5 + 0.5,
-        color: Math.random() > 0.8 ? '#10b981' : '#475569', // Ash and green
+        vx: (Math.random() - 0.5) * 1.2,
+        vy: (Math.random() - 0.8) * 2, 
+        size: Math.random() * 2 + 0.5,
+        color: Math.random() > 0.7 ? '#10b981' : '#475569',
         alpha: 0,
-        delay: Math.random() * 3000 
+        delay: Math.random() * 2500 
       });
     }
     particles.current = newParticles;
@@ -94,15 +100,14 @@ export const SustainabilityPortal = () => {
         if (elapsed > p.delay) {
           p.x += p.vx;
           p.y += p.vy;
-          p.alpha = Math.max(0, 0.7 - (elapsed - p.delay) / 5000);
+          p.alpha = Math.max(0, 0.6 - (elapsed - p.delay) / 6000);
         }
       } else {
-        // Reforming
         const dx = p.originX - p.x;
         const dy = p.originY - p.y;
-        p.x += dx * 0.04;
-        p.y += dy * 0.04;
-        p.alpha = Math.min(0.5, p.alpha + 0.01);
+        p.x += dx * 0.06;
+        p.y += dy * 0.06;
+        p.alpha = Math.min(0.4, p.alpha + 0.02);
       }
 
       if (p.alpha > 0) {
@@ -125,6 +130,7 @@ export const SustainabilityPortal = () => {
       initParticles(true);
       animate(performance.now());
       
+      // Wait for the withering to finish before showing content
       setTimeout(() => {
         setIsDisintegrating(false);
         setShowContent(true);
@@ -157,7 +163,10 @@ export const SustainabilityPortal = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[90] bg-slate-950 overflow-y-auto scrollbar-hide"
+            className={cn(
+              "fixed inset-0 z-[90] overflow-y-auto scrollbar-hide transition-colors duration-[3000ms]",
+              showContent ? "bg-slate-950" : "bg-transparent"
+            )}
           >
             {/* Ash Canvas Background */}
             <canvas 
