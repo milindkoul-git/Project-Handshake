@@ -1,8 +1,10 @@
-import { useParams, useNavigate } from 'react-router-dom';
+"use client";
+
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useAgreements, calculateHealthStatus } from '../hooks/use-agreements';
 import { StatusBadge } from '../components/StatusBadge';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Calendar, History, ShieldCheck, Trash2, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Calendar, History, ShieldCheck, Trash2, RefreshCw, Edit3 } from 'lucide-react';
 import { format, parseISO, addYears } from 'date-fns';
 import { showSuccess } from '@/utils/toast';
 
@@ -50,7 +52,14 @@ const AgreementDetails = () => {
                   <h1 className="text-3xl font-bold text-slate-900">{agreement.dataType}</h1>
                   <p className="text-slate-500 text-lg mt-1">Partner: {agreement.partnerOrganization}</p>
                 </div>
-                <StatusBadge status={health} className="text-sm px-4 py-1" />
+                <div className="flex flex-col items-end gap-2">
+                  <StatusBadge status={health} className="text-sm px-4 py-1" />
+                  <Link to={`/edit/${agreement.id}`}>
+                    <Button variant="ghost" size="sm" className="text-slate-400 hover:text-indigo-600">
+                      <Edit3 size={14} className="mr-1" /> Edit Details
+                    </Button>
+                  </Link>
+                </div>
               </div>
 
               <div className="grid grid-cols-2 md:grid-cols-3 gap-6 py-6 border-y border-slate-100">
