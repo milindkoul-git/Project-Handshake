@@ -1,13 +1,21 @@
 import { useState, useEffect } from 'react';
-import { DataSharingAgreement, HealthStatus, HistoryEvent, SystemAlert, SensitivityLevel, ComplianceItem, LinkedHardware } from '../types/agreement';
+import { DataSharingAgreement, HealthStatus, HistoryEvent, SystemAlert, SensitivityLevel, ComplianceItem, LinkedHardware, OrbitalSector } from '../types/agreement';
 import { addDays, isBefore, parseISO, differenceInDays, addMonths } from 'date-fns';
 import { sql, initDb } from '../lib/db';
 import { showError, showSuccess } from '@/utils/toast';
 
-export const calculateHealthStatus = (agreement: DataSharingAgreement, referenceDate: Date = new Date()): HealthStatus => {
+export const calculateHealthStatus = (agreement: DataSharingAgreement, referenceDate: Date = new Date(), allAgreements: DataSharingAgreement[] = []): HealthStatus => {
   if (agreement.status === 'Terminated') return 'Terminated';
   if (agreement.status === 'Decommissioned') return 'Decommissioned';
   
+  // Conflict Detection
+  const hasConflict = allAgreements.some(a => 
+    a.id !== agreement.id && 
+    a.status === 'Active' && 
+    a.orbitalSector === agreement.orbitalSector
+  );
+  if (hasConflict) return 'Conflict';
+
   const end = parseISO(agreement.endDate);
   const review = parseISO(agreement.reviewDate);
   const thirtyDaysFromRef = addDays(referenceDate, 30);
@@ -79,9 +87,12 @@ export const useAgreements = () => {
   const generateAlerts = (data: DataSharingAgreement[]) => {
     const newAlerts: SystemAlert[] = [];
     data.forEach(a => {
-      const health = calculateHealthStatus(a);
+      const health = calculateHealthStatus(a, new Date(), data);
       if (health === 'Expired' && !a.hasDecommissioningPlan) {
         newAlerts.push({ id: crypto.randomUUID(), type: 'Sustainability', message: `E-WASTE RISK: ${a.partnerOrganization} expired without disposal plan.`, timestamp: new Date().toISOString(), agreementId: a.id });
+      }
+      if (health === 'Conflict') {
+        newAlerts.push({ id: crypto.randomUUID(), type: 'Conflict', message: `ORBITAL CONFLICT: Sector ${a.orbitalSector} has multiple active protocols.`, timestamp: new Date().toISOString(), agreementId: a.id });
       }
     });
     setAlerts(newAlerts.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()));
@@ -130,6 +141,30 @@ export const useAgreements = () => {
     } catch (error) { showError("Update failed."); }
   };
 
+  const addHardware = async (agreementId: string, hardware: Omit<LinkedHardware, 'id'>) => {
+    const agreement = agreements.find(a => a.id === agreementId);
+    if (!agreement) return;
+    const newHardware: LinkedHardware = { ...hardware, id: crypto.randomUUID() };
+    const updatedHardware = [...(agreement.linkedHardware || []), newHardware];
+    await updateAgreement(agreementId, { linkedHardware: updatedHardware }, `Hardware Added: ${hardware.name}`);
+  };
+
+  const removeHardware = async (agreementId: string, hardwareId: string) => {
+    const agreement = agreements.find(a => a.id === agreementId);
+    if (!agreement) return;
+    const updatedHardware = (agreement.linkedHardware || []).filter(h => h.id !== hardwareId);
+    await updateAgreement(agreementId, { linkedHardware: updatedHardware }, 'Hardware Removed');
+  };
+
+  const updateHardwareStatus = async (agreementId: string, hardwareId: string, status: LinkedHardware['disposalStatus']) => {
+    const agreement = agreements.find(a => a.id === agreementId);
+    if (!agreement) return;
+    const updatedHardware = (agreement.linkedHardware || []).map(h => 
+      h.id === hardwareId ? { ...h, disposalStatus: status } : h
+    );
+    await updateAgreement(agreementId, { linkedHardware: updatedHardware }, `Hardware Status: ${status}`);
+  };
+
   const toggleBlackout = (code: string) => {
     if (code === 'SIGMA-9') {
       setIsBlackoutActive(!isBlackoutActive);
@@ -147,6 +182,9 @@ export const useAgreements = () => {
     getAllHistory, 
     addAgreement, 
     updateAgreement, 
+    addHardware,
+    removeHardware,
+    updateHardwareStatus,
     toggleBlackout 
   };
 };

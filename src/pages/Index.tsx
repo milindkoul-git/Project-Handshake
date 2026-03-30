@@ -2,11 +2,12 @@
 
 import React, { useState, useMemo } from 'react';
 import { useAgreements, calculateHealthStatus } from '../hooks/use-agreements';
+import { useTelemetry } from '../hooks/use-telemetry';
 import { AgreementCard } from '../components/AgreementCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Slider } from '@/components/ui/slider';
-import { Plus, Search, Filter, Activity, Calendar, AlertCircle, CheckCircle2, TrendingUp, Bell, ShieldCheck, ArrowUpDown, Loader2, Bomb, ShieldAlert, Clock, Zap } from 'lucide-react';
+import { Plus, Search, Filter, Activity, Calendar, AlertCircle, CheckCircle2, TrendingUp, Bell, ShieldCheck, ArrowUpDown, Loader2, Bomb, ShieldAlert, Clock, Zap, Terminal, Wifi, Cpu, Orbit } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AlertSidebar } from '../components/AlertSidebar';
@@ -15,11 +16,12 @@ import { BackgroundEffects } from '../components/BackgroundEffects';
 import { KesslerTicker } from '../components/KesslerTicker';
 import { NukeAnimation } from '../components/NukeAnimation';
 import { SustainabilityPortal } from '../components/SustainabilityPortal';
+import { VoidConsole } from '../components/VoidConsole';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { addMonths, format } from 'date-fns';
 import { cn } from '@/lib/utils';
 
-const TelemetryCard = ({ label, value, icon, alert }: { label: string, value: number | string, icon: React.ReactNode, alert?: boolean }) => (
+const TelemetryCard = ({ label, value, icon, alert, suffix = "" }: { label: string, value: number | string, icon: React.ReactNode, alert?: boolean, suffix?: string }) => (
   <div className={cn(
     "glass-panel p-5 rounded-xl border-l-4 transition-all relative overflow-hidden group",
     alert ? "border-l-rose-500 bg-rose-500/5" : "border-l-primary bg-primary/5"
@@ -28,7 +30,9 @@ const TelemetryCard = ({ label, value, icon, alert }: { label: string, value: nu
     <div className="flex justify-between items-start relative z-10">
       <div className="space-y-1">
         <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">{label}</p>
-        <p className="text-3xl font-black text-white">{typeof value === 'number' ? value.toString().padStart(2, '0') : value}</p>
+        <p className="text-3xl font-black text-white">
+          {typeof value === 'number' ? value.toFixed(1) : value}{suffix}
+        </p>
       </div>
       <div className={cn("p-2 rounded-lg bg-white/5", alert && "animate-pulse")}>
         {icon}
@@ -39,6 +43,7 @@ const TelemetryCard = ({ label, value, icon, alert }: { label: string, value: nu
 
 const Index = () => {
   const { agreements, alerts, isLoading, isBlackoutActive, toggleBlackout } = useAgreements();
+  const telemetry = useTelemetry();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [sortBy, setSortBy] = useState('newest');
@@ -46,8 +51,7 @@ const Index = () => {
   const [isNuking, setIsNuking] = useState(false);
   const [showPrank, setShowPrank] = useState(false);
   const [temporalOffset, setTemporalOffset] = useState(0);
-  const [commandCode, setCommandCode] = useState('');
-  const [isBlackoutDialogOpen, setIsBlackoutDialogOpen] = useState(false);
+  const [isConsoleOpen, setIsConsoleOpen] = useState(false);
   
   const referenceDate = useMemo(() => addMonths(new Date(), temporalOffset), [temporalOffset]);
 
@@ -61,11 +65,10 @@ const Index = () => {
     setShowPrank(false);
   };
 
-  const handleBlackoutSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    toggleBlackout(commandCode);
-    setCommandCode('');
-    setIsBlackoutDialogOpen(false);
+  const handleConsoleCommand = (cmd: string) => {
+    if (cmd.startsWith('SIGMA-')) {
+      toggleBlackout(cmd);
+    }
   };
 
   const displayAgreements = showPrank 
@@ -75,7 +78,7 @@ const Index = () => {
   const filteredAgreements = displayAgreements.filter(a => {
     const matchesSearch = a.partnerOrganization.toLowerCase().includes(search.toLowerCase()) || 
                          a.dataType.toLowerCase().includes(search.toLowerCase());
-    const health = showPrank ? 'Expired' : calculateHealthStatus(a as any, referenceDate);
+    const health = showPrank ? 'Expired' : calculateHealthStatus(a as any, referenceDate, agreements);
     const matchesStatus = statusFilter === 'All' || health === statusFilter;
     return matchesSearch && matchesStatus;
   }).sort((a, b) => {
@@ -86,9 +89,10 @@ const Index = () => {
 
   const stats = {
     total: showPrank ? 0 : agreements.length,
-    expiring: showPrank ? 0 : agreements.filter(a => calculateHealthStatus(a as any, referenceDate) === 'Expiring Soon').length,
-    expired: showPrank ? agreements.length : agreements.filter(a => calculateHealthStatus(a as any, referenceDate) === 'Expired').length,
-    overdue: showPrank ? 0 : agreements.filter(a => calculateHealthStatus(a as any, referenceDate) === 'Review Overdue').length,
+    expiring: showPrank ? 0 : agreements.filter(a => calculateHealthStatus(a as any, referenceDate, agreements) === 'Expiring Soon').length,
+    expired: showPrank ? agreements.length : agreements.filter(a => calculateHealthStatus(a as any, referenceDate, agreements) === 'Expired').length,
+    overdue: showPrank ? 0 : agreements.filter(a => calculateHealthStatus(a as any, referenceDate, agreements) === 'Review Overdue').length,
+    conflicts: showPrank ? 0 : agreements.filter(a => calculateHealthStatus(a as any, referenceDate, agreements) === 'Conflict').length,
   };
 
   return (
@@ -100,6 +104,7 @@ const Index = () => {
       <KesslerTicker />
       <SustainabilityPortal />
       <AlertSidebar alerts={alerts} isOpen={isAlertsOpen} onClose={() => setIsAlertsOpen(false)} />
+      <VoidConsole isOpen={isConsoleOpen} onClose={() => setIsConsoleOpen(false)} onCommand={handleConsoleCommand} />
       
       {isNuking && <NukeAnimation onComplete={handleNukeComplete} />}
       
@@ -136,40 +141,16 @@ const Index = () => {
               </p>
             </div>
 
-            <Dialog open={isBlackoutDialogOpen} onOpenChange={setIsBlackoutDialogOpen}>
-              <DialogTrigger asChild>
-                <button 
-                  className={cn(
-                    "p-3 rounded-xl glass-panel transition-all group",
-                    isBlackoutActive ? "bg-rose-500/20 border-rose-500" : "hover:bg-rose-500/10 hover:border-rose-500/30"
-                  )}
-                  title="Blackout Protocol"
-                >
-                  <ShieldAlert size={20} className={cn(isBlackoutActive ? "text-rose-500 animate-pulse" : "text-slate-400 group-hover:text-rose-500")} />
-                </button>
-              </DialogTrigger>
-              <DialogContent className="bg-slate-950 border-rose-500/30 text-white">
-                <DialogHeader>
-                  <DialogTitle className="text-xl font-black uppercase italic tracking-tighter flex items-center gap-2">
-                    <ShieldAlert className="text-rose-500" /> Blackout Authorization
-                  </DialogTitle>
-                </DialogHeader>
-                <form onSubmit={handleBlackoutSubmit} className="space-y-4 mt-4">
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Enter Command Code</label>
-                    <Input 
-                      value={commandCode}
-                      onChange={e => setCommandCode(e.target.value.toUpperCase())}
-                      placeholder="SIGMA-X"
-                      className="bg-black/50 border-rose-500/20 text-center font-mono tracking-[0.5em] uppercase"
-                    />
-                  </div>
-                  <Button type="submit" className="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold uppercase tracking-widest">
-                    Execute Protocol
-                  </Button>
-                </form>
-              </DialogContent>
-            </Dialog>
+            <button 
+              onClick={() => setIsConsoleOpen(!isConsoleOpen)}
+              className={cn(
+                "p-3 rounded-xl glass-panel transition-all group",
+                isConsoleOpen ? "bg-primary/20 border-primary" : "hover:bg-primary/10 hover:border-primary/30"
+              )}
+              title="Void Console"
+            >
+              <Terminal size={20} className={cn(isConsoleOpen ? "text-primary" : "text-slate-400 group-hover:text-primary")} />
+            </button>
 
             <button 
               onClick={handleNuke}
@@ -182,11 +163,6 @@ const Index = () => {
             <Link to="/analytics">
               <Button variant="outline" className="border-white/10 hover:bg-white/5 text-white rounded-xl px-4 h-12 font-bold uppercase tracking-wider text-[10px]">
                 <TrendingUp className="mr-2 h-4 w-4" /> Analytics
-              </Button>
-            </Link>
-            <Link to="/audit">
-              <Button variant="outline" className="border-white/10 hover:bg-white/5 text-white rounded-xl px-4 h-12 font-bold uppercase tracking-wider text-[10px]">
-                <ShieldCheck className="mr-2 h-4 w-4" /> Audit
               </Button>
             </Link>
             <Link to="/new">
@@ -206,10 +182,10 @@ const Index = () => {
           <>
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-12">
               <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <TelemetryCard label="Total Agreements" value={stats.total} icon={<Activity className="text-emerald-400" />} />
-                <TelemetryCard label="Expiring Soon" value={stats.expiring} icon={<Calendar className="text-amber-400" />} alert={stats.expiring > 0} />
-                <TelemetryCard label="Expired" value={showPrank ? "ALL" : stats.expired} icon={<AlertCircle className="text-rose-400" />} alert={stats.expired > 0 || showPrank} />
-                <TelemetryCard label="Pending Review" value={stats.overdue} icon={<CheckCircle2 className="text-cyan-400" />} alert={stats.overdue > 0} />
+                <TelemetryCard label="Signal Strength" value={telemetry.signalStrength} icon={<Wifi className="text-emerald-400" />} suffix="%" />
+                <TelemetryCard label="Uplink Speed" value={telemetry.uplinkSpeed} icon={<Zap className="text-amber-400" />} suffix=" Mbps" />
+                <TelemetryCard label="Orbital Conflicts" value={stats.conflicts} icon={<Orbit className="text-rose-400" />} alert={stats.conflicts > 0} />
+                <TelemetryCard label="Active Nodes" value={telemetry.activeNodes} icon={<Cpu className="text-cyan-400" />} />
               </div>
               <PartnerMap />
             </div>
@@ -236,9 +212,9 @@ const Index = () => {
                     <SelectContent className="bg-slate-900 border-white/10 text-white">
                       <SelectItem value="All">All Statuses</SelectItem>
                       <SelectItem value="Active">Active</SelectItem>
+                      <SelectItem value="Conflict">Conflicts</SelectItem>
                       <SelectItem value="Expiring Soon">Expiring Soon</SelectItem>
                       <SelectItem value="Expired">Expired</SelectItem>
-                      <SelectItem value="Review Overdue">Review Overdue</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
