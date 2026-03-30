@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import { DataSharingAgreement, HealthStatus, HistoryEvent, SystemAlert, SensitivityLevel, ComplianceItem } from '../types/agreement';
 import { addDays, isBefore, parseISO, differenceInDays } from 'date-fns';
-
-const STORAGE_KEY = 'handshake_agreements_v3';
+import { sql, initDb } from '../lib/db';
+import { showError, showSuccess } from '@/utils/toast';
 
 export const calculateHealthStatus = (agreement: DataSharingAgreement): HealthStatus => {
   if (agreement.status === 'Terminated') return 'Terminated';
@@ -42,7 +42,6 @@ export const calculateRiskScore = (agreement: DataSharingAgreement): number => {
 
   if (isBefore(review, now)) score += 20;
 
-  // Checklist penalty
   const incompleteItems = agreement.complianceChecklist?.filter(i => !i.completed).length || 0;
   score += incompleteItems * 5;
 
@@ -59,59 +58,32 @@ const DEFAULT_CHECKLIST: Omit<ComplianceItem, 'id' | 'updatedAt'>[] = [
 export const useAgreements = () => {
   const [agreements, setAgreements] = useState<DataSharingAgreement[]>([]);
   const [alerts, setAlerts] = useState<SystemAlert[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  const fetchAgreements = async () => {
+    try {
+      setIsLoading(true);
+      await initDb();
+      const result = await sql`SELECT data FROM agreements ORDER BY created_at DESC`;
+      const loadedAgreements = result.map(row => row.data as DataSharingAgreement);
+      
+      const updated = loadedAgreements.map(a => ({
+        ...a,
+        riskScore: calculateRiskScore(a)
+      }));
+      
+      setAgreements(updated);
+      generateAlerts(updated);
+    } catch (error) {
+      console.error("Failed to fetch agreements:", error);
+      showError("Failed to connect to the database.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    let currentAgreements: DataSharingAgreement[] = [];
-    
-    if (saved) {
-      currentAgreements = JSON.parse(saved);
-    } else {
-      currentAgreements = [
-        {
-          id: '1',
-          partnerOrganization: 'NASA',
-          hostOrganization: 'ESA',
-          dataType: 'Orbital Tracking Data',
-          startDate: '2023-01-01',
-          endDate: '2025-12-31',
-          reviewDate: '2024-12-01',
-          conditions: 'Internal use only. No third-party sharing.',
-          status: 'Active',
-          sensitivity: 'High',
-          riskScore: 0,
-          complianceChecklist: DEFAULT_CHECKLIST.map(item => ({ ...item, id: crypto.randomUUID(), updatedAt: new Date().toISOString() })),
-          documents: [{ id: 'd1', name: 'MOU_NASA_ESA_2023.pdf', type: 'PDF', uploadDate: '2023-01-05', size: '2.4MB' }],
-          history: [{ id: 'h1', timestamp: new Date().toISOString(), action: 'Created', details: 'Initial agreement established' }],
-          partnerLocation: { lat: 38.89, lng: -77.03, name: 'Washington D.C.' }
-        },
-        {
-          id: '2',
-          partnerOrganization: 'SpaceX',
-          hostOrganization: 'NOAA',
-          dataType: 'Satellite Imagery',
-          startDate: '2023-05-01',
-          endDate: '2024-04-15',
-          reviewDate: '2024-03-01',
-          conditions: 'Commercial use permitted for weather forecasting.',
-          status: 'Active',
-          sensitivity: 'Medium',
-          riskScore: 0,
-          complianceChecklist: DEFAULT_CHECKLIST.map(item => ({ ...item, id: crypto.randomUUID(), updatedAt: new Date().toISOString() })),
-          documents: [],
-          history: [{ id: 'h2', timestamp: new Date().toISOString(), action: 'Created', details: 'Initial agreement established' }],
-          partnerLocation: { lat: 33.92, lng: -118.32, name: 'Hawthorne, CA' }
-        }
-      ];
-    }
-
-    const updated = currentAgreements.map(a => ({
-      ...a,
-      riskScore: calculateRiskScore(a)
-    }));
-    
-    setAgreements(updated);
-    generateAlerts(updated);
+    fetchAgreements();
   }, []);
 
   const generateAlerts = (data: DataSharingAgreement[]) => {
@@ -139,17 +111,11 @@ export const useAgreements = () => {
     setAlerts(newAlerts.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()));
   };
 
-  const saveAgreements = (newAgreements: DataSharingAgreement[]) => {
-    const withScores = newAgreements.map(a => ({ ...a, riskScore: calculateRiskScore(a) }));
-    setAgreements(withScores);
-    generateAlerts(withScores);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(withScores));
-  };
-
-  const addAgreement = (agreement: Omit<DataSharingAgreement, 'id' | 'history' | 'riskScore' | 'complianceChecklist' | 'documents'>) => {
+  const addAgreement = async (agreement: Omit<DataSharingAgreement, 'id' | 'history' | 'riskScore' | 'complianceChecklist' | 'documents'>) => {
+    const id = crypto.randomUUID();
     const newAgreement: DataSharingAgreement = {
       ...agreement,
-      id: crypto.randomUUID(),
+      id,
       riskScore: 0,
       complianceChecklist: DEFAULT_CHECKLIST.map(item => ({ ...item, id: crypto.randomUUID(), updatedAt: new Date().toISOString() })),
       documents: [],
@@ -160,28 +126,53 @@ export const useAgreements = () => {
         details: 'Agreement registered in system'
       }]
     };
-    saveAgreements([...agreements, newAgreement]);
+
+    try {
+      await sql`
+        INSERT INTO agreements (id, data) 
+        VALUES (${id}, ${JSON.stringify(newAgreement)})
+      `;
+      await fetchAgreements();
+      showSuccess("Agreement saved to database.");
+    } catch (error) {
+      console.error("Failed to add agreement:", error);
+      showError("Failed to save agreement.");
+    }
   };
 
-  const updateAgreement = (id: string, updates: Partial<DataSharingAgreement>, actionLabel?: string) => {
-    const newAgreements = agreements.map(a => {
-      if (a.id === id) {
-        const historyEvent: HistoryEvent = {
-          id: crypto.randomUUID(),
-          timestamp: new Date().toISOString(),
-          action: actionLabel || 'Updated',
-          details: actionLabel ? `Action: ${actionLabel}` : `System update`,
-          agreementId: a.id,
-          agreementName: a.dataType
-        };
-        return { ...a, ...updates, history: [historyEvent, ...a.history] };
-      }
-      return a;
-    });
-    saveAgreements(newAgreements);
+  const updateAgreement = async (id: string, updates: Partial<DataSharingAgreement>, actionLabel?: string) => {
+    const agreement = agreements.find(a => a.id === id);
+    if (!agreement) return;
+
+    const historyEvent: HistoryEvent = {
+      id: crypto.randomUUID(),
+      timestamp: new Date().toISOString(),
+      action: actionLabel || 'Updated',
+      details: actionLabel ? `Action: ${actionLabel}` : `System update`,
+      agreementId: id,
+      agreementName: agreement.dataType
+    };
+
+    const updatedAgreement = { 
+      ...agreement, 
+      ...updates, 
+      history: [historyEvent, ...agreement.history] 
+    };
+
+    try {
+      await sql`
+        UPDATE agreements 
+        SET data = ${JSON.stringify(updatedAgreement)} 
+        WHERE id = ${id}
+      `;
+      await fetchAgreements();
+    } catch (error) {
+      console.error("Failed to update agreement:", error);
+      showError("Failed to update database.");
+    }
   };
 
-  const toggleComplianceItem = (agreementId: string, itemId: string) => {
+  const toggleComplianceItem = async (agreementId: string, itemId: string) => {
     const agreement = agreements.find(a => a.id === agreementId);
     if (!agreement) return;
 
@@ -190,7 +181,7 @@ export const useAgreements = () => {
     );
 
     const item = agreement.complianceChecklist.find(i => i.id === itemId);
-    updateAgreement(agreementId, { complianceChecklist: updatedChecklist }, `Checklist: ${item?.task} ${!item?.completed ? 'Completed' : 'Reopened'}`);
+    await updateAgreement(agreementId, { complianceChecklist: updatedChecklist }, `Checklist: ${item?.task} ${!item?.completed ? 'Completed' : 'Reopened'}`);
   };
 
   const getAllHistory = (): HistoryEvent[] => {
@@ -199,5 +190,5 @@ export const useAgreements = () => {
       .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
   };
 
-  return { agreements, alerts, addAgreement, updateAgreement, toggleComplianceItem, getAllHistory };
+  return { agreements, alerts, isLoading, addAgreement, updateAgreement, toggleComplianceItem, getAllHistory };
 };

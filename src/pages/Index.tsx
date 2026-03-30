@@ -5,7 +5,7 @@ import { useAgreements, calculateHealthStatus } from '../hooks/use-agreements';
 import { AgreementCard } from '../components/AgreementCard';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Plus, Search, Filter, Activity, Calendar, AlertCircle, CheckCircle2, TrendingUp, Bell, ShieldCheck, ArrowUpDown } from 'lucide-react';
+import { Plus, Search, Filter, Activity, Calendar, AlertCircle, CheckCircle2, TrendingUp, Bell, ShieldCheck, ArrowUpDown, Loader2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AlertSidebar } from '../components/AlertSidebar';
@@ -30,7 +30,7 @@ const TelemetryCard = ({ label, value, icon, alert }: { label: string, value: nu
 );
 
 const Index = () => {
-  const { agreements, alerts } = useAgreements();
+  const { agreements, alerts, isLoading } = useAgreements();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [sortBy, setSortBy] = useState('newest');
@@ -64,7 +64,7 @@ const Index = () => {
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-primary">
               <Activity size={18} />
-              <span className="text-[10px] font-bold tracking-widest uppercase">System Status: Online</span>
+              <span className="text-[10px] font-bold tracking-widest uppercase">System Status: {isLoading ? 'Syncing...' : 'Online'}</span>
             </div>
             <h1 className="text-4xl font-black text-white tracking-tighter uppercase italic">
               HandShake <span className="text-primary">Manager</span>
@@ -98,72 +98,81 @@ const Index = () => {
           </div>
         </header>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-12">
-          <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <TelemetryCard label="Total Agreements" value={stats.total} icon={<Activity className="text-emerald-400" />} />
-            <TelemetryCard label="Expiring Soon" value={stats.expiring} icon={<Calendar className="text-amber-400" />} alert={stats.expiring > 0} />
-            <TelemetryCard label="Expired" value={stats.expired} icon={<AlertCircle className="text-rose-400" />} alert={stats.expired > 0} />
-            <TelemetryCard label="Pending Review" value={stats.overdue} icon={<CheckCircle2 className="text-cyan-400" />} alert={stats.overdue > 0} />
+        {isLoading ? (
+          <div className="flex flex-col items-center justify-center py-40 space-y-4">
+            <Loader2 className="h-12 w-12 text-primary animate-spin" />
+            <p className="text-[10px] text-slate-500 uppercase tracking-[0.3em] animate-pulse">Establishing Secure Database Connection...</p>
           </div>
-          <PartnerMap />
-        </div>
+        ) : (
+          <>
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-12">
+              <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <TelemetryCard label="Total Agreements" value={stats.total} icon={<Activity className="text-emerald-400" />} />
+                <TelemetryCard label="Expiring Soon" value={stats.expiring} icon={<Calendar className="text-amber-400" />} alert={stats.expiring > 0} />
+                <TelemetryCard label="Expired" value={stats.expired} icon={<AlertCircle className="text-rose-400" />} alert={stats.expired > 0} />
+                <TelemetryCard label="Pending Review" value={stats.overdue} icon={<CheckCircle2 className="text-cyan-400" />} alert={stats.overdue > 0} />
+              </div>
+              <PartnerMap />
+            </div>
 
-        <div className="glass-panel p-2 rounded-xl flex flex-col md:flex-row gap-2 mb-10">
-          <div className="relative flex-1">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-primary/50 h-4 w-4" />
-            <Input 
-              placeholder="Search by partner or data type..." 
-              className="pl-12 h-12 bg-transparent border-none focus-visible:ring-0 text-sm placeholder:text-slate-600"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
-          <div className="flex gap-2">
-            <div className="w-48">
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="h-12 bg-white/5 border-none rounded-lg text-xs uppercase tracking-wider">
-                  <div className="flex items-center gap-2">
-                    <Filter className="h-3 w-3 text-primary" />
-                    <SelectValue placeholder="Status" />
-                  </div>
-                </SelectTrigger>
-                <SelectContent className="bg-slate-900 border-white/10 text-white">
-                  <SelectItem value="All">All Statuses</SelectItem>
-                  <SelectItem value="Active">Active</SelectItem>
-                  <SelectItem value="Expiring Soon">Expiring Soon</SelectItem>
-                  <SelectItem value="Expired">Expired</SelectItem>
-                  <SelectItem value="Review Overdue">Review Overdue</SelectItem>
-                </SelectContent>
-              </Select>
+            <div className="glass-panel p-2 rounded-xl flex flex-col md:flex-row gap-2 mb-10">
+              <div className="relative flex-1">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-primary/50 h-4 w-4" />
+                <Input 
+                  placeholder="Search by partner or data type..." 
+                  className="pl-12 h-12 bg-transparent border-none focus-visible:ring-0 text-sm placeholder:text-slate-600"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </div>
+              <div className="flex gap-2">
+                <div className="w-48">
+                  <Select value={statusFilter} onValueChange={setStatusFilter}>
+                    <SelectTrigger className="h-12 bg-white/5 border-none rounded-lg text-xs uppercase tracking-wider">
+                      <div className="flex items-center gap-2">
+                        <Filter className="h-3 w-3 text-primary" />
+                        <SelectValue placeholder="Status" />
+                      </div>
+                    </SelectTrigger>
+                    <SelectContent className="bg-slate-900 border-white/10 text-white">
+                      <SelectItem value="All">All Statuses</SelectItem>
+                      <SelectItem value="Active">Active</SelectItem>
+                      <SelectItem value="Expiring Soon">Expiring Soon</SelectItem>
+                      <SelectItem value="Expired">Expired</SelectItem>
+                      <SelectItem value="Review Overdue">Review Overdue</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="w-48">
+                  <Select value={sortBy} onValueChange={setSortBy}>
+                    <SelectTrigger className="h-12 bg-white/5 border-none rounded-lg text-xs uppercase tracking-wider">
+                      <div className="flex items-center gap-2">
+                        <ArrowUpDown className="h-3 w-3 text-primary" />
+                        <SelectValue placeholder="Sort By" />
+                      </div>
+                    </SelectTrigger>
+                    <SelectContent className="bg-slate-900 border-white/10 text-white">
+                      <SelectItem value="newest">Newest First</SelectItem>
+                      <SelectItem value="risk">Highest Risk</SelectItem>
+                      <SelectItem value="expiry">Soonest Expiry</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
             </div>
-            <div className="w-48">
-              <Select value={sortBy} onValueChange={setSortBy}>
-                <SelectTrigger className="h-12 bg-white/5 border-none rounded-lg text-xs uppercase tracking-wider">
-                  <div className="flex items-center gap-2">
-                    <ArrowUpDown className="h-3 w-3 text-primary" />
-                    <SelectValue placeholder="Sort By" />
-                  </div>
-                </SelectTrigger>
-                <SelectContent className="bg-slate-900 border-white/10 text-white">
-                  <SelectItem value="newest">Newest First</SelectItem>
-                  <SelectItem value="risk">Highest Risk</SelectItem>
-                  <SelectItem value="expiry">Soonest Expiry</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-        </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredAgreements.map(a => (
-            <AgreementCard key={a.id} agreement={a} />
-          ))}
-          {filteredAgreements.length === 0 && (
-            <div className="col-span-full glass-panel p-20 text-center rounded-2xl border-dashed">
-              <p className="text-slate-500 uppercase tracking-widest">No agreements found</p>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {filteredAgreements.map(a => (
+                <AgreementCard key={a.id} agreement={a} />
+              ))}
+              {filteredAgreements.length === 0 && (
+                <div className="col-span-full glass-panel p-20 text-center rounded-2xl border-dashed">
+                  <p className="text-slate-500 uppercase tracking-widest">No agreements found</p>
+                </div>
+              )}
             </div>
-          )}
-        </div>
+          </>
+        )}
       </div>
     </div>
   );
