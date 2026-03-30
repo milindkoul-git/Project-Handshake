@@ -1,9 +1,11 @@
 "use client";
 
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useAgreements, calculateHealthStatus } from '../hooks/use-agreements';
 import { StatusBadge } from '../components/StatusBadge';
 import { HardwareManager } from '../components/HardwareManager';
+import { PeacockLoader } from '../components/PeacockLoader';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Calendar, History, ShieldCheck, Trash2, RefreshCw, Edit3, Terminal, Globe, Lock, Activity, Download, ShieldAlert, CheckCircle2, Recycle, Leaf, Cpu } from 'lucide-react';
 import { format, parseISO, addYears } from 'date-fns';
@@ -15,9 +17,32 @@ const AgreementDetails = () => {
   const navigate = useNavigate();
   const { agreements, updateAgreement, addHardware, removeHardware, updateHardwareStatus } = useAgreements();
   
+  const [loadingProgress, setLoadingProgress] = useState(0);
+  const [isInitialLoading, setIsInitialLoading] = useState(true);
+
+  useEffect(() => {
+    // Simulate a high-tech loading sequence
+    const interval = setInterval(() => {
+      setLoadingProgress(prev => {
+        if (prev >= 100) {
+          clearInterval(interval);
+          setTimeout(() => setIsInitialLoading(false), 500);
+          return 100;
+        }
+        return prev + (Math.random() * 15);
+      });
+    }, 150);
+
+    return () => clearInterval(interval);
+  }, []);
+  
   const agreement = agreements.find(a => a.id === id);
   
   if (!agreement) return <div className="p-10 text-center text-slate-500 uppercase tracking-widest">Agreement not found.</div>;
+
+  if (isInitialLoading) {
+    return <PeacockLoader progress={loadingProgress} message="DECRYPTING ORBITAL PROTOCOL" />;
+  }
 
   const health = calculateHealthStatus(agreement);
 
@@ -49,7 +74,7 @@ const AgreementDetails = () => {
   };
 
   return (
-    <div className="min-h-screen p-6 md:p-10">
+    <div className="min-h-screen p-6 md:p-10 animate-in fade-in duration-700">
       <div className="max-w-6xl mx-auto">
         <button onClick={() => navigate('/')} className="flex items-center gap-2 text-slate-500 hover:text-primary mb-8 transition-colors text-xs uppercase tracking-widest font-bold">
           <ArrowLeft size={14} /> Back to Dashboard
