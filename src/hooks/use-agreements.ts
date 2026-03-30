@@ -86,6 +86,22 @@ export const useAgreements = () => {
     setAlerts(newAlerts.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()));
   };
 
+  const getAllHistory = (): HistoryEvent[] => {
+    const allHistory: HistoryEvent[] = [];
+    agreements.forEach(a => {
+      if (a.history) {
+        a.history.forEach(h => {
+          allHistory.push({
+            ...h,
+            agreementId: a.id,
+            agreementName: a.dataType
+          });
+        });
+      }
+    });
+    return allHistory.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+  };
+
   const addAgreement = async (agreement: any) => {
     const id = crypto.randomUUID();
     const newAgreement: DataSharingAgreement = {
@@ -137,5 +153,5 @@ export const useAgreements = () => {
     await updateAgreement(agreementId, { linkedHardware: newHardware }, `Hardware Status: ${hardware?.name} -> ${status}`);
   };
 
-  return { agreements, alerts, isLoading, addAgreement, updateAgreement, addHardware, removeHardware, updateHardwareStatus };
+  return { agreements, alerts, isLoading, getAllHistory, addAgreement, updateAgreement, addHardware, removeHardware, updateHardwareStatus };
 };
