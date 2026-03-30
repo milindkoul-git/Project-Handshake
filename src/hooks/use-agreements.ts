@@ -80,8 +80,39 @@ export const useAgreements = () => {
     const newAlerts: SystemAlert[] = [];
     data.forEach(a => {
       const health = calculateHealthStatus(a);
+      
       if (health === 'Expired' && !a.hasDecommissioningPlan) {
-        newAlerts.push({ id: crypto.randomUUID(), type: 'Sustainability', message: `E-WASTE RISK: ${a.partnerOrganization} expired without disposal plan.`, timestamp: new Date().toISOString(), agreementId: a.id });
+        newAlerts.push({ 
+          id: crypto.randomUUID(), 
+          type: 'Critical', 
+          message: `SUSTAINABILITY BREACH: ${a.partnerOrganization} asset (${a.dataType}) expired without a verified decommissioning plan. High debris risk.`, 
+          timestamp: new Date().toISOString(), 
+          agreementId: a.id 
+        });
+      } else if (health === 'Expired') {
+        newAlerts.push({ 
+          id: crypto.randomUUID(), 
+          type: 'Warning', 
+          message: `EXPIRATION ALERT: Protocol with ${a.partnerOrganization} has expired. Immediate decommissioning or renewal required.`, 
+          timestamp: new Date().toISOString(), 
+          agreementId: a.id 
+        });
+      } else if (health === 'Expiring Soon') {
+        newAlerts.push({ 
+          id: crypto.randomUUID(), 
+          type: 'Warning', 
+          message: `UPCOMING EXPIRY: ${a.partnerOrganization} agreement ends in < 30 days. Initiate renewal sequence.`, 
+          timestamp: new Date().toISOString(), 
+          agreementId: a.id 
+        });
+      } else if (health === 'Review Overdue') {
+        newAlerts.push({ 
+          id: crypto.randomUUID(), 
+          type: 'Info', 
+          message: `COMPLIANCE DRIFT: Annual review for ${a.partnerOrganization} is overdue.`, 
+          timestamp: new Date().toISOString(), 
+          agreementId: a.id 
+        });
       }
     });
     setAlerts(newAlerts.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()));
