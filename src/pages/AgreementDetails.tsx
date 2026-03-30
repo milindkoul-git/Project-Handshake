@@ -34,6 +34,13 @@ const AgreementDetails = () => {
     showSuccess('Compliance review logged. Next review set for 1 year from now.');
   };
 
+  const handleRenew = () => {
+    const currentEnd = parseISO(agreement.endDate);
+    const newEnd = format(addYears(currentEnd, 1), 'yyyy-MM-dd');
+    updateAgreement(agreement.id, { endDate: newEnd, status: 'Active' }, 'Agreement Renewed (+1 Year)');
+    showSuccess('Agreement renewed for an additional year.');
+  };
+
   return (
     <div className="min-h-screen p-6 md:p-10">
       <div className="max-w-6xl mx-auto">
@@ -152,6 +159,12 @@ const AgreementDetails = () => {
             <div className="glass-panel p-6 rounded-2xl">
               <h3 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-6">Governance Actions</h3>
               <div className="space-y-3">
+                <Button 
+                  onClick={handleRenew}
+                  className="w-full justify-start bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border-emerald-500/20 text-[10px] font-bold uppercase tracking-wider"
+                >
+                  <RefreshCw className="mr-2 h-4 w-4" /> Renew Agreement (+1Y)
+                </Button>
                 <Button 
                   onClick={handleReview}
                   className="w-full justify-start bg-primary/10 hover:bg-primary/20 text-primary border-primary/20 text-[10px] font-bold uppercase tracking-wider"
