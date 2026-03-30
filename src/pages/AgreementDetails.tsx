@@ -12,15 +12,15 @@ import { SustainabilityPortal } from '../components/SustainabilityPortal';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Progress } from '@/components/ui/progress';
-import { ArrowLeft, Calendar, History, ShieldCheck, Trash2, RefreshCw, Edit3, Terminal, Globe, Lock, Activity, Download, ShieldAlert, CheckCircle2, Recycle, Leaf, Cpu, Zap, PowerOff, BrainCircuit, Info, BarChart3, TrendingUp } from 'lucide-react';
+import { ArrowLeft, Calendar, History, ShieldCheck, Trash2, RefreshCw, Edit3, Terminal, Globe, Lock, Activity, Download, ShieldAlert, CheckCircle2, Recycle, Leaf, Cpu, Zap, PowerOff, BrainCircuit, Info, BarChart3, TrendingUp, AlertTriangle } from 'lucide-react';
 import { format, parseISO, addYears } from 'date-fns';
-import { showSuccess } from '@/utils/toast';
+import { showSuccess, showError } from '@/utils/toast';
 import { cn } from '@/lib/utils';
 
 const AgreementDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { agreements, updateAgreement, addHardware, removeHardware, updateHardwareStatus } = useAgreements();
+  const { agreements, updateAgreement, deleteAgreement, addHardware, removeHardware, updateHardwareStatus } = useAgreements();
   
   const [loadingProgress, setLoadingProgress] = useState(0);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
@@ -76,6 +76,18 @@ const AgreementDetails = () => {
     if (confirm('Are you sure you want to terminate this agreement?')) {
       updateAgreement(agreement.id, { status: 'Terminated' }, 'Agreement Terminated');
       showSuccess('Agreement terminated successfully');
+    }
+  };
+
+  const handleDelete = async () => {
+    if (confirm('CRITICAL: Are you sure you want to purge this agreement from the registry? This action is irreversible and will remove all history.')) {
+      try {
+        await deleteAgreement(agreement.id);
+        showSuccess('Agreement purged from system registry.');
+        navigate('/');
+      } catch (e) {
+        // Error handled in hook
+      }
     }
   };
 
@@ -388,6 +400,16 @@ const AgreementDetails = () => {
                   <Zap className="mr-2 h-4 w-4 group-hover:animate-pulse" /> Laser Decommission
                 </Button>
               </div>
+            </div>
+
+            <div className="glass-panel p-6 rounded-2xl border-t-2 border-t-rose-600">
+              <h3 className="text-[10px] font-bold text-rose-500 uppercase tracking-widest mb-6">System Registry</h3>
+              <Button 
+                onClick={handleDelete}
+                className="w-full justify-start bg-rose-600/10 hover:bg-rose-600/30 text-rose-500 border-rose-600/20 text-[10px] font-bold uppercase tracking-wider group"
+              >
+                <AlertTriangle className="mr-2 h-4 w-4 group-hover:animate-bounce" /> Purge from Registry
+              </Button>
             </div>
           </div>
         </div>

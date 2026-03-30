@@ -130,6 +130,16 @@ export const useAgreements = () => {
     } catch (error) { showError("Update failed."); }
   };
 
+  const deleteAgreement = async (id: string) => {
+    try {
+      await sql`DELETE FROM agreements WHERE id = ${id}`;
+      await fetchAgreements();
+    } catch (error) {
+      showError("Purge failed.");
+      throw error;
+    }
+  };
+
   const toggleBlackout = (code: string) => {
     if (code === 'SIGMA-9') {
       setIsBlackoutActive(!isBlackoutActive);
@@ -147,6 +157,7 @@ export const useAgreements = () => {
     getAllHistory, 
     addAgreement, 
     updateAgreement, 
+    deleteAgreement,
     toggleBlackout 
   };
 };
