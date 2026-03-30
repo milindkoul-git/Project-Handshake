@@ -14,6 +14,7 @@ import { PartnerMap } from '../components/PartnerMap';
 import { BackgroundEffects } from '../components/BackgroundEffects';
 import { KesslerTicker } from '../components/KesslerTicker';
 import { NukeAnimation } from '../components/NukeAnimation';
+import { SustainabilityPortal } from '../components/SustainabilityPortal';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { addMonths, format } from 'date-fns';
 import { cn } from '@/lib/utils';
@@ -97,6 +98,7 @@ const Index = () => {
     )}>
       <BackgroundEffects />
       <KesslerTicker />
+      <SustainabilityPortal />
       <AlertSidebar alerts={alerts} isOpen={isAlertsOpen} onClose={() => setIsAlertsOpen(false)} />
       
       {isNuking && <NukeAnimation onComplete={handleNukeComplete} />}

@@ -8,6 +8,7 @@ import { HardwareManager } from '../components/HardwareManager';
 import { PeacockLoader } from '../components/PeacockLoader';
 import { LaserDecommission } from '../components/LaserDecommission';
 import { NeuralNetAnimation } from '../components/NeuralNetAnimation';
+import { SustainabilityPortal } from '../components/SustainabilityPortal';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Progress } from '@/components/ui/progress';
@@ -118,6 +119,7 @@ const AgreementDetails = () => {
 
   return (
     <div className="min-h-screen p-6 md:p-10 animate-in fade-in duration-700">
+      <SustainabilityPortal />
       <div className="max-w-6xl mx-auto">
         <button onClick={() => navigate('/')} className="flex items-center gap-2 text-slate-500 hover:text-primary mb-8 transition-colors text-xs uppercase tracking-widest font-bold">
           <ArrowLeft size={14} /> Back to Dashboard
