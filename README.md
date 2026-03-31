@@ -4,44 +4,29 @@ HandShake Manager is a high-security, real-time registry and governance platform
 
 ## Core Capabilities
 
-- **Agreement Registry**: Secure lifecycle management of data-sharing protocols.
-- **Compliance Intelligence**: Real-time risk scoring and automated health monitoring.
-- **Sustainability Protocol**: Integrated tracking for orbital debris mitigation and hardware decommissioning.
-- **Global Network Visualization**: Interactive mapping of partner nodes and active uplinks.
-- **Immutable Audit Log**: Comprehensive record-keeping for all governance actions.
+- **Agreement Registry**: Secure lifecycle management of data-sharing protocols with integrated risk scoring.
+- **Compliance Intelligence**: Real-time risk assessment based on data sensitivity, expiration proximity, and decommissioning status.
+- **Sustainability Protocol**: Integrated tracking for orbital debris mitigation and hardware lifecycle management (from "In Use" to "Recycled").
+- **Collision Monitor**: Live conjunction analysis using real-time TLE (Two-Line Element) data from CelesTrak to identify potential orbital collisions.
+- **Mission Control**: Real-time telemetry visualization for active assets, including ECI/ECEF position vectors and velocity metrics.
+- **Global Network Visualization**: Interactive mapping of partner nodes and active constellations.
+- **Immutable Audit Log**: Comprehensive, time-stamped record-keeping for all governance and system actions.
 
 ## Tech Stack
 
 - **Frontend**: React 19, TypeScript, Vite
-- **Styling**: Tailwind CSS, Framer Motion (for telemetry animations)
-- **UI Components**: Radix UI, Lucide React
+- **Styling**: Tailwind CSS, Framer Motion (for high-fidelity telemetry animations)
+- **UI Components**: Radix UI, Lucide React, Shadcn/UI
 - **Database**: Neon (Serverless PostgreSQL)
-- **State Management**: TanStack Query (React Query)
-
-## Local Setup
-
-To get the project running on your local machine, follow these steps:
-
-### Prerequisites
-- Node.js (v18 or higher)
-- npm
-
-### Quick Start
-We have provided automation scripts for both Windows and Linux/macOS:
-
-**Windows:**
-Double-click `start.bat` or run it via CMD.
-
-**Linux/macOS:**
-Run `chmod +x start.sh` and then `./start.sh`.
-
-These scripts will automatically install all dependencies and launch the development server at `http://localhost:8080`.
+- **Orbital Mechanics**: Satellite.js (SGP4 propagation)
+- **Data Sources**: CelesTrak (NORAD TLE sets)
 
 ## Project Structure
 
-- `/src/pages`: Core application views (Dashboard, Analytics, Network, etc.)
-- `/src/components`: Modular UI elements and telemetry animations.
+- `/src/pages`: Core application views (Dashboard, Analytics, Network, Mission Control, Collision Monitor).
+- `/src/components`: Modular UI elements and specialized telemetry animations (Laser Decommissioning, Warp Speed, etc.).
 - `/src/hooks`: Business logic for compliance calculations and database interaction.
+- `/src/utils`: Orbital propagation engines and collision detection algorithms.
 - `/src/lib`: Database configuration and utility functions.
 
 ---
